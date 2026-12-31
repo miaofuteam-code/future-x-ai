@@ -2,11 +2,31 @@
   "name": "future-x-global-account",
   "main": "worker.mjs",
   "compatibility_date": "2026-01-01",
-  "vars": { "GLOBAL_ACCOUNTS_ENABLED": "false" },
+  "vars": {
+    "GLOBAL_ACCOUNTS_ENABLED": "false"
+  },
   "d1_databases": [
-    { "binding": "ACCOUNTS", "database_name": "future-x-global-accounts", "database_id": "611bbe90-4cb8-4d75-9ab9-cb8031ad0dd2" }
+    {
+      "binding": "ACCOUNTS",
+      "database_name": "future-x-global-accounts",
+      "database_id": "611bbe90-4cb8-4d75-9ab9-cb8031ad0dd2"
+    }
   ],
   "ratelimits": [
-    { "name": "ACCOUNT_LIMIT", "namespace_id": "11201", "simple": { "limit": 5, "period": 60 } }
-  ]
+    {
+      "name": "ACCOUNT_LIMIT",
+      "namespace_id": "11201",
+      "simple": {
+        "limit": 5,
+        "period": 60
+      }
+    }
+  ],
+  "observability": {
+    "logs": {
+      "enabled": true,
+      "invocation_logs": true,
+      "persist": true
+    }
+  }
 }
