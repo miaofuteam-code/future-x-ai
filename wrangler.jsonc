@@ -6,5 +6,15 @@
   "ai": {
     "binding": "AI"
   },
-  "keep_vars": true
+  "keep_vars": true,
+  "ratelimits": [
+    {
+      "name": "TEAM_LIMIT",
+      "namespace_id": "5001",
+      "simple": {
+        "limit": 2,
+        "period": 60
+      }
+    }
+  ]
 }
