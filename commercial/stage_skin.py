@@ -41,12 +41,12 @@ def enhance_stage_html(html):
 
     home = '''<section class="hero fx-stage-hero" id="fx-stage-home">
       <div class="fx-stage-hero-content"><div class="fx-stage-hero-copy">
-      <h1>你的 AI 助手</h1><p>有什么可以帮你？</p>
+      <div class="luna-kicker">FUTURE X · 专属助手</div><h1>你好，我是 <span>Luna</span></h1><p>你的 AI · 你的未来</p>
       <button class="fx-stage-primary" type="button" onclick="showChat()">开始对话 <span aria-hidden="true">↗</span></button>
-      </div><div class="fx-stage-orb-wrap"><button class="orb" onclick="showChat()" aria-label="打开 AI 球">✦</button></div></div>
+      </div><div class="fx-stage-orb-wrap luna-visual"><div class="luna-halo" aria-hidden="true"></div><img class="luna-portrait" src="luna-portrait.svg" alt="Luna 银蓝色未来科技助手"><button class="orb" onclick="showChat()" aria-label="打开 AI 球">✦</button><span class="luna-state" aria-live="off">待命</span></div></div>
       </section><h2 class="fx-stage-heading">常用功能</h2>
       <nav class="fx-stage-quick" aria-label="常用功能">
-      <button type="button" onclick="openTeam5()"><span aria-hidden="true">◈</span><strong>AI 团队</strong><i aria-hidden="true">›</i></button>
+      <button type="button" onclick="openTeam5()"><span aria-hidden="true">◈</span><strong>Luna AI 团队</strong><i aria-hidden="true">›</i></button>
       <a href="./finance-dual.html"><span aria-hidden="true">▥</span><strong>双流水对账</strong><i aria-hidden="true">›</i></a>
       <button type="button" onclick="openWorkflow()"><span aria-hidden="true">✓</span><strong>任务中心</strong><i aria-hidden="true">›</i></button>
       </nav><button class="fx-stage-more" type="button" data-fx-go="tools">查看所有工具 <span aria-hidden="true">›</span></button>'''
@@ -77,7 +77,7 @@ def enhance_stage_html(html):
     assert rest.endswith('</section>')
     member = before + '<div class="tools">' + refresh + '</div>' + folded('订阅与账户管理',marker + rest[:-len('</section>')]) + '</section>'
 
-    account_view = heading('我的') + member + '<div class="fx-stage-folds">' + (
+    account_view = heading('我的') + '<div class="luna-account-banner"><img src="luna-portrait.svg" alt=""><div><strong>LUNA Edition</strong><small>独立测试 · 非正式订阅</small></div></div>' + member + '<div class="fx-stage-folds">' + (
         folded('外观设置', controls.group(0), 'fx-stage-category') +
         folded('记忆与隐私',grid([8])+modules['secText'],'fx-stage-category') +
         folded('内容舉報',report,'fx-stage-category')
@@ -90,6 +90,9 @@ def enhance_stage_html(html):
       </nav>'''
 
     # Chat voice settings stay available without occupying the message area by default.
+    chat = chat.replace('<span class="fx-chat-orb248" aria-hidden="true"></span>', '<span class="fx-chat-orb248 luna-chat-avatar" aria-hidden="true"><img src="luna-portrait.svg" alt=""></span>')
+    chat = chat.replace('<h2>FUTURE X AI</h2>', '<h2>Luna <small class="luna-chat-state">待命</small></h2>')
+    chat = chat.replace('你好！我是 FUTURE X AI 助手。很高兴与你见面！', '你好，我是 Luna，你的 FUTURE X AI 助手。今天想完成什么？')
     chat = chat.replace('通用助手 · Cloudflare Workers AI', '通用助手 · 测试后端',1)
     chat = chat.replace('href="./global.html">← 功能中心 / Workspace','href="#fx-stage-home" onclick="closeChat();return false">← 返回',1)
     voice = re.search(r'<label for="voiceLang".*?</div>(?=\s*<div id="messages")',chat,re.S)
@@ -98,7 +101,7 @@ def enhance_stage_html(html):
 
     html = html.replace('<body>', '<body class="fx-stage-skin" data-fx-view="home">', 1)
     html = html.replace('</head>', '<link rel="stylesheet" href="phase3-polish.css">\n</head>', 1)
-    html = html.replace('<div class="logo">FUTURE X</div>', '<div class="logo"><span class="fx-stage-mark" aria-hidden="true">✦</span><span>FUTURE X <b>AI</b><small>Phase 3 Test</small></span></div>', 1)
+    html = html.replace('<div class="logo">FUTURE X</div>', '<div class="logo"><span class="fx-stage-mark" aria-hidden="true">✦</span><span>FUTURE X <b>AI</b><small>LUNA Edition · Test</small></span></div>', 1)
     html = html.replace('<main>', '<main>' + screen('home',home,False) + screen('tools',tool_view) + screen('account',account_view) +
         screen('detail','<button type="button" class="fx-stage-back" onclick="fxNavBack()">← 返回</button>'+panel) + screen('chat',chat), 1)
     html = html.replace('</main>', '</main>' + nav,1)

@@ -54,6 +54,28 @@
     if(!details.matches?.('details.fx-stage-category[open]'))return;
     for(const other of details.parentElement.children)if(other!==details&&other.matches('details.fx-stage-category'))other.open=false;
   },true);
+  // Visual feedback reflects existing request state only; never claims an online connection.
+  const send=document.getElementById('sendButton'), messages=document.getElementById('messages');
+  let resetTimer;
+  function lunaState(state,label){
+    document.body.dataset.lunaState=state;
+    for(const node of document.querySelectorAll('.luna-state,.luna-chat-state'))node.textContent=label;
+  }
+  if(send&&messages){
+    const sync=()=>{
+      clearTimeout(resetTimer);
+      if(send.disabled){lunaState('thinking','思考中');return}
+      const last=messages.lastElementChild;
+      if(last?.classList.contains('bot') && last.querySelector('.fx-chat-actions264')){
+        const failed=/连接失败|連接失敗/.test(last.textContent);
+        lunaState(failed?'idle':'reply',failed?'待命':'回复完成');
+        resetTimer=setTimeout(()=>lunaState('idle','待命'),3000);
+      }else lunaState('idle','待命');
+    };
+    new MutationObserver(sync).observe(send,{attributes:true,attributeFilter:['disabled']});
+    new MutationObserver(sync).observe(messages,{childList:true});
+  }
+  lunaState('idle','待命');
   display('home');
   if(location.hash.length>1){const target=document.getElementById(location.hash.slice(1));if(target)window.fxStageReveal(target)}
 })();

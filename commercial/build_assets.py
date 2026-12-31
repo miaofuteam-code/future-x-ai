@@ -56,6 +56,7 @@ stage=root/'commercial/android/app/src/debug/assets'
 stage.mkdir(parents=True,exist_ok=True)
 (stage/'phase3-polish.css').write_bytes((root/'commercial/web/phase3-polish.css').read_bytes())
 (stage/'phase3-nav.js').write_bytes((root/'commercial/web/phase3-nav.js').read_bytes())
+(stage/'luna-portrait.svg').write_bytes((root/'commercial/web/luna-portrait.svg').read_bytes())
 prod='https://future-x-ai-commercial.miaofuteam.workers.dev'
 test='https://future-x-ai-commercial-test.miaofuteam.workers.dev'
 for name in ('index.html','app.js','team.js','membership.js','privacy.html'):
@@ -64,7 +65,7 @@ for name in ('index.html','app.js','team.js','membership.js','privacy.html'):
         content=content.replace('Commercial · 会员中心','Phase 3 Test · 会员中心').replace('<p id="member-tier">','<p class="small">独立测试 · 不收费 · 非正式会员</p><p id="member-tier">')
         content=content.replace('<button id="member-buy">','<button id="member-buy" disabled>').replace('<button id="member-restore">','<button id="member-restore" disabled>').replace('<button id="member-manage">','<button id="member-manage" disabled>')
         content=content.replace('<p class="small"><a href="privacy.html">','<p class="small">测试账户 ID（可交给管理员；不是恢复密钥）：</p><textarea id="stage-id" rows="2" readonly></textarea><p class="small"><a href="privacy.html">')
-        content=enhance_stage_html(content)
+        content=enhance_stage_html(content).replace('<title>FUTURE X AI 6.0 Commercial</title>', '<title>FUTURE X AI · LUNA Edition</title>')
     elif name=='privacy.html':
         content=content.replace('<body>','<body><p>Phase 3 独立测试：请勿上传真实个人或财务资料。测试 Pro 不代表正式订阅；默认 AI 模拟，不调用模型。</p>',1)
     elif name=='app.js':

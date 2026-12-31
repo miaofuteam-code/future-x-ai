@@ -61,17 +61,19 @@ jobs:
       - name: Package verified build artifacts
         run: |
           mkdir -p dist
-          cp commercial/android/app/build/outputs/apk/debug/app-debug.apk dist/FUTURE-X-AI-Phase3-Test.apk
+          cp commercial/android/app/build/outputs/apk/debug/app-debug.apk dist/FUTURE-X-AI-LUNA-Edition-Test.apk
           cp commercial/android/app/build/outputs/bundle/release/app-release.aab dist/FUTURE-X-AI-6.0-unsigned.aab
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose dist/FUTURE-X-AI-Phase3-Test.apk
-          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging dist/FUTURE-X-AI-Phase3-Test.apk | grep -F "package: name='com.miaofuteam.futurexai.phase3test20270101'"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose dist/FUTURE-X-AI-LUNA-Edition-Test.apk
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging dist/FUTURE-X-AI-LUNA-Edition-Test.apk | grep -F "package: name='com.miaofuteam.futurexai.phase3test20270101'"
           unzip -tq dist/FUTURE-X-AI-6.0-unsigned.aab
-          unzip -p dist/FUTURE-X-AI-Phase3-Test.apk assets/membership.js | grep -F 'future-x-ai-commercial-test.miaofuteam.workers.dev'
+          unzip -p dist/FUTURE-X-AI-LUNA-Edition-Test.apk assets/membership.js | grep -F 'future-x-ai-commercial-test.miaofuteam.workers.dev'
           unzip -p dist/FUTURE-X-AI-6.0-unsigned.aab base/assets/membership.js | grep -F 'future-x-ai-commercial.miaofuteam.workers.dev'
           if unzip -p dist/FUTURE-X-AI-6.0-unsigned.aab base/assets/membership.js | grep -Fq 'future-x-ai-commercial-test'; then exit 1; fi
           unzip -l dist/FUTURE-X-AI-6.0-unsigned.aab | grep -F base/assets/membership.js
           unzip -l dist/FUTURE-X-AI-6.0-unsigned.aab | grep -F base/assets/finance-dual.html
           unzip -l dist/FUTURE-X-AI-6.0-unsigned.aab | grep -F base/assets/privacy.html
+          unzip -l dist/FUTURE-X-AI-LUNA-Edition-Test.apk | grep -F assets/luna-portrait.svg
+          if unzip -l dist/FUTURE-X-AI-6.0-unsigned.aab | grep -Fq assets/luna-portrait.svg; then exit 1; fi
           (cd dist && sha256sum *.apk *.aab > SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4
         with:
@@ -140,11 +142,11 @@ jobs:
             adb shell input keyevent 82
             sleep 3
             adb logcat -c
-            adb install dist/FUTURE-X-AI-Phase3-Test.apk
+            adb install dist/FUTURE-X-AI-LUNA-Edition-Test.apk
             adb shell am start -W -n com.miaofuteam.futurexai.phase3test20270101/com.miaofuteam.futurexai.MainActivity
             adb shell pidof com.miaofuteam.futurexai.phase3test20270101
             # Home is the new default. Verify actual UI, then tap the account tab to confirm membership.
-            bash -c 'for i in 1 2 3 4 5 6; do sleep 4; adb shell uiautomator dump /sdcard/fx6.xml || true; adb shell cat /sdcard/fx6.xml > ui.xml || true; if grep -Fq "开始对话" ui.xml && grep -Fq "查看所有工具" ui.xml && grep -Fq "com.miaofuteam.futurexai.phase3test20270101" ui.xml; then echo "Packaged home UI visible"; exit 0; fi; done; cat ui.xml; adb logcat -d -s AndroidRuntime ActivityManager chromium | tail -n 150; exit 1'
+            bash -c 'for i in 1 2 3 4 5 6; do sleep 4; adb shell uiautomator dump /sdcard/fx6.xml || true; adb shell cat /sdcard/fx6.xml > ui.xml || true; if grep -Fq "Luna" ui.xml && grep -Fq "开始对话" ui.xml && grep -Fq "查看所有工具" ui.xml && grep -Fq "com.miaofuteam.futurexai.phase3test20270101" ui.xml; then echo "Packaged home UI visible"; exit 0; fi; done; cat ui.xml; adb logcat -d -s AndroidRuntime ActivityManager chromium | tail -n 150; exit 1'
             adb exec-out screencap -p > commercial-phone-preview.png
             test -s commercial-phone-preview.png
             python3 -c 'import re,subprocess,xml.etree.ElementTree as E; nodes=E.parse("ui.xml").iter("node"); n=next(n for n in nodes if n.get("text")=="我的" and n.get("package")=="com.miaofuteam.futurexai.phase3test20270101" and n.get("clickable")=="true"); x1,y1,x2,y2=map(int,re.findall(r"\d+",n.get("bounds"))); subprocess.run(["adb","shell","input","tap",str((x1+x2)//2),str((y1+y2)//2)],check=True)'
