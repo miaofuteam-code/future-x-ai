@@ -229,3 +229,8 @@
 @keyframes lunaBrandReveal{from{opacity:.25;transform:scale(.87)}to{opacity:1;transform:scale(1)}}
 @keyframes lunaLaunchSafety{to{visibility:hidden;opacity:0}}
 @media(prefers-reduced-motion:reduce){.luna-launch-art img{animation:none}.luna-launch{animation:lunaLaunchSafety 1.3s step-end forwards}}
+
+/* Memory controls: quiet, readable and touch-friendly. */
+.luna-memory-row{border:1px solid #31465d;border-radius:14px;padding:12px;margin:10px 0;background:#142438}.luna-memory-row p{white-space:pre-wrap;overflow-wrap:anywhere}.luna-memory-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.luna-memory-actions label,.luna-memory-switch{display:flex;gap:8px;align-items:center}.luna-memory-actions input,.luna-memory-switch input{width:20px;height:20px;flex:none}.luna-memory-actions button{min-height:40px;font-size:12px;padding:8px 10px}.fx-chat-actions264{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.fx-chat-actions264 button{width:auto!important;margin-top:8px!important;min-height:40px!important}.luna-memory-row strong{color:#a8ddf4}
+
+.luna-task-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}.luna-task-fields label{min-width:0}.luna-task-fields input,.luna-task-fields select{min-width:0;width:100%}.taskrow{flex-wrap:wrap}.luna-task-meta-row{width:100%;display:flex;gap:8px;align-items:center;justify-content:space-between}.luna-task-meta{color:#a8ddf4}.luna-task-meta-row button{font-size:12px;min-height:36px}.taskrow[hidden]{display:none!important}

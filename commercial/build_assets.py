@@ -56,6 +56,7 @@ stage=root/'commercial/android/app/src/debug/assets'
 stage.mkdir(parents=True,exist_ok=True)
 (stage/'phase3-polish.css').write_bytes((root/'commercial/web/phase3-polish.css').read_bytes())
 (stage/'phase3-nav.js').write_bytes((root/'commercial/web/phase3-nav.js').read_bytes())
+(stage/'luna-memory.js').write_bytes((root/'commercial/web/luna-memory.js').read_bytes())
 for name in ('luna-portrait.svg','luna-hologram.svg','luna-realistic.webp','luna-brand.svg'):
     (stage/name).write_bytes((root/'commercial/web'/name).read_bytes())
 prod='https://future-x-ai-commercial.miaofuteam.workers.dev'
@@ -67,8 +68,9 @@ for name in ('index.html','app.js','team.js','membership.js','privacy.html'):
         content=content.replace('<button id="member-buy">','<button id="member-buy" disabled>').replace('<button id="member-restore">','<button id="member-restore" disabled>').replace('<button id="member-manage">','<button id="member-manage" disabled>')
         content=content.replace('<p class="small"><a href="privacy.html">','<p class="small">测试账户 ID（可交给管理员；不是恢复密钥）：</p><textarea id="stage-id" rows="2" readonly></textarea><p class="small"><a href="privacy.html">')
         content=enhance_stage_html(content).replace('<title>FUTURE X AI 6.0 Commercial</title>', '<title>FUTURE X AI · LUNA Edition</title>')
+        content=content.replace('</body>', '<script src="luna-memory.js"></script></body>', 1)
     elif name=='privacy.html':
-        content=content.replace('<body>','<body><p>Phase 3 独立测试：请勿上传真实个人或财务资料。测试 Pro 不代表正式订阅；默认 AI 模拟，不调用模型。</p>',1)
+        content=content.replace('<body>','<body><p>Phase 3 独立测试：请勿上传真实个人或财务资料。测试 Pro 不代表正式订阅；实际 AI 可能启用。长期记忆仅在本机保存，明确允许且勾选的内容会附加到聊天请求并由 Cloudflare AI 处理。</p>',1)
     elif name=='app.js':
         content=content.replace("d.engine!=='Cloudflare Workers AI'","(d.mode!=='staging'||d.test?.enabled!==true)")
         content=content.replace("Cloudflare Workers AI · 已收到回覆","测试后端 · 已收到回覆").replace("● AI CONNECTED","● 测试 AI 已连接")
