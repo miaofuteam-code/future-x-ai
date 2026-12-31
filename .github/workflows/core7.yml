@@ -71,9 +71,11 @@ jobs:
           node tests/finance-dual-ui.cjs
           node tests/finance-xlsx-ui.cjs
           node tests/finance-dual-audit.cjs
+          node tests/finance-dual-multi.cjs
       - uses: actions/upload-artifact@v4
         if: success()
         with:
           name: FUTURE-X-7.0-test-screenshot
           path: dashboard-test.png
           retention-days: 3
+

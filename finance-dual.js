@@ -79,7 +79,7 @@
       const amount=side==="platform"?x.pAmount:side==="bank"?x.bAmount:null;
       if(!side||amount===null||amount===0n)continue;
       const key=amount.toString();if(!groups.has(key))groups.set(key,{amount,platform:[],bank:[]});
-      groups.get(key)[side].push({ref:x.ref,row:(side==="platform"?x.p:x.b)[0].row});
+      const row=(side==="platform"?x.p:x.b)[0];groups.get(key)[side].push({ref:x.ref,row:row.row,source:row.source||""});
     }
     const candidates=Array.from(groups.values()).filter(g=>g.platform.length&&g.bank.length).map(g=>({...g,kind:g.platform.length===1&&g.bank.length===1?"unique":"ambiguous"}));
     candidates.sort((a,b)=>a.kind!==b.kind?(a.kind==="unique"?-1:1):a.amount===b.amount?0:a.amount>b.amount?-1:1);
@@ -87,6 +87,41 @@
     const netDelta=creditDelta-debitDelta;
     return {totals,creditDelta,debitDelta,netDelta,offsetWarning:netDelta===0n&&(creditDelta!==0n||debitDelta!==0n),
       candidates,unique:candidates.filter(x=>x.kind==="unique").length,ambiguous:candidates.filter(x=>x.kind==="ambiguous").length};
+  }
+  // Merge independently normalized sources without rewriting reference IDs or discarding duplicates.
+  function combineBanks(sources){
+    if(!Array.isArray(sources)||!sources.length||sources.length>5)throw Error("银行来源须为 1 至 5 份 / Select 1–5 sources");
+    let count=0;const seen=new Set();
+    for(const s of sources){if(typeof s.label!=="string"||!s.label.trim()||s.label.length>80||seen.has(s.label)||!Array.isArray(s.rows)||!s.rows.length)throw Error("银行来源名称或记录无效 / Invalid bank source");seen.add(s.label);count+=s.rows.length;}
+    if(count>ROWS)throw Error("银行合计最多 10,000 笔 / Combined bank limit is 10,000 rows");
+    return sources.flatMap(s=>s.rows.map(x=>({...x,source:s.label})));
+  }
+  function bankSources(entries){
+    const sources=new Map();
+    for(const e of entries)for(const row of e.b){
+      const key=row.source||"Bank 1";
+      if(!sources.has(key))sources.set(key,{source:key,rows:0,excluded:0,credit:0n,debit:0n,net:0n,matched:0,mismatch:0,missingPlatform:0});
+      const x=sources.get(key);x.rows++;
+      if(e.kind==="duplicate"||e.kind==="invalid"){x.excluded++;continue}
+      if(row.amount>0n)x.credit+=row.amount;else if(row.amount<0n)x.debit-=row.amount;
+      x.net+=row.amount;if(e.kind==="match")x.matched++;if(e.kind==="difference")x.mismatch++;if(e.kind==="missingPlatform")x.missingPlatform++;
+    }
+    return [...sources.values()].sort((a,b)=>a.source.localeCompare(b.source));
+  }
+  function sourceLocation(row){return (row.source?row.source+" / ":"")+row.row;}
+  function dailySnapshot(result,date,currency){
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date.slice(0,4)==="0000"||!/^([A-Z]{3})$/.test(currency))throw Error("请选择有效日期及三个英文字母的币别 / Select a valid date and currency");
+    const stamp=new Date(date+"T00:00:00Z");if(!Number.isFinite(stamp.getTime())||stamp.toISOString().slice(0,10)!==date)throw Error("日期无效 / Invalid date");
+    return {date,currency,bankCount:result.sources.length,platformRows:result.platformRows,bankRows:result.bankRows,creditDelta:result.audit.creditDelta,debitDelta:result.audit.debitDelta,netDelta:result.delta,exceptions:result.entries.length-result.counts.match,excluded:result.excludedP+result.excludedB};
+  }
+  function saveSnapshot(history,snapshot){
+    const next=history.filter(x=>x.date!==snapshot.date||x.currency!==snapshot.currency);if(next.length>=90)throw Error("最多 90 组日期及币别 / 90 daily records maximum");
+    return [...next,snapshot].sort((a,b)=>b.date.localeCompare(a.date)||a.currency.localeCompare(b.currency));
+  }
+  function exportHistory(history){
+    const head=["Report date (user supplied)","Currency","Bank sources","Platform rows","Bank rows","Credit difference","Debit difference","Net difference","Exception groups","Excluded rows"];
+    const rows=history.map(x=>[safeCell(x.date),safeCell(x.currency),safeCell(x.bankCount),safeCell(x.platformRows),safeCell(x.bankRows),safeCell(format(x.creditDelta),false),safeCell(format(x.debitDelta),false),safeCell(format(x.netDelta),false),safeCell(x.exceptions),safeCell(x.excluded)]);
+    return "\uFEFF"+[head.map(x=>safeCell(x)).join(","),...rows.map(x=>x.join(","))].join("\r\n");
   }
   function reconcile(platform,bank){
     const maps=[new Map(),new Map()],entries=[];
@@ -110,7 +145,7 @@
       entries.push({ref,kind,p,b,pAmount,bAmount,delta,note});
     }
     for(const x of entries){counts[x.kind]++;if(x.kind==="duplicate"||x.kind==="invalid"){excludedP+=x.p.length;excludedB+=x.b.length}}
-    return {entries,counts,pTotal,bTotal,delta:bTotal-pTotal,excludedP,excludedB,platformRows:platform.length,bankRows:bank.length,audit:audit(entries)};
+    return {entries,counts,pTotal,bTotal,delta:bTotal-pTotal,excludedP,excludedB,platformRows:platform.length,bankRows:bank.length,audit:audit(entries),sources:bankSources(entries)};
   }
   function safeCell(value,protect=true){
     let s=String(value??"");
@@ -118,9 +153,10 @@
     return '"'+s.replaceAll('"','""')+'"';
   }
   function exportCSV(result){
-    const header=["Reference","Status","Platform rows","Bank rows","Platform amount","Bank amount","Bank minus platform","Note"].map(x=>safeCell(x)).join(",");
-    const rows=result.entries.map(x=>[safeCell(x.ref),safeCell(ERR[x.kind]),safeCell(x.p.map(y=>y.row).join(";")),safeCell(x.b.map(y=>y.row).join(";")),safeCell(format(x.pAmount),false),safeCell(format(x.bAmount),false),safeCell(format(x.delta),false),safeCell(x.note)].join(","));
+    const header=["Reference","Status","Platform rows","Bank rows","Platform amount","Bank amount","Bank minus platform","Note","Bank source locations"].map(x=>safeCell(x)).join(",");
+    const rows=result.entries.map(x=>[safeCell(x.ref),safeCell(ERR[x.kind]),safeCell(x.p.map(y=>y.row).join(";")),safeCell(x.b.map(y=>y.row).join(";")),safeCell(format(x.pAmount),false),safeCell(format(x.bAmount),false),safeCell(format(x.delta),false),safeCell(x.note),safeCell(x.b.map(sourceLocation).join(";"))].join(","));
     return "\uFEFF"+[header,...rows].join("\r\n");
   }
-  return {parse,cents,format,normalize,reconcile,exportCSV,labels:ERR};
+  return {parse,cents,format,normalize,reconcile,exportCSV,combineBanks,sourceLocation,dailySnapshot,saveSnapshot,exportHistory,labels:ERR};
 });
+

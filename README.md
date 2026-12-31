@@ -1,4 +1,4 @@
-# FUTURE X AI 11.7 Audit Pro (web) / 6.0 Commercial
+# FUTURE X AI 11.8 Multi-Bank Pro (web) / 6.0 Commercial
 
 [Open FUTURE X AI](https://miaofuteam-code.github.io/future-x-ai/) · [Backend status](https://future-x-ai-core.miaofuteam.workers.dev/)
 
@@ -51,3 +51,7 @@ Dual-ledger tool accepts ordinary unencrypted XLSX files directly in addition to
 
 ## 11.7 Audit Pro
 Independent credit and debit comparisons, zero-net offset warning, and same-signed-amount candidates for unmatched valid references. Candidate groups do not alter reconciliation status. Full Excel output includes a Candidates sheet. See [Dual ledger reconciliation](FINANCE-DUAL.md).
+
+
+## 11.8 Multi-Bank Pro
+Up to five independently mapped bank inputs (10,000 combined records), cross-source duplicate exclusion, source locations and per-bank comparable totals. Daily report date and currency are user-supplied labels only; optional in-memory daily summary tracking (90 date/currency groups), CSV export, no scheduled bank retrieval or persistent storage. Excel report adds Bank Sources. See [Dual ledger reconciliation](FINANCE-DUAL.md).
