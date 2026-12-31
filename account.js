@@ -1,0 +1,150 @@
+(() => {
+  'use strict';
+  const ACCOUNT = 'https://future-x-global-account.miaofuteam.workers.dev';
+  const CORE = 'https://future-x-ai-core.miaofuteam.workers.dev';
+  const get = id => document.getElementById(id);
+  const copy = {
+    title: ['Services & account','服務狀態與帳戶','服务状态与账户'],
+    ai: ['AI connection','AI 連線','AI 连接'],
+    db: ['Account database','帳戶資料庫','账户数据库'],
+    access: ['Sign-in & registration','登入與註冊','登录与注册'],
+    online: ['Online','已連線','已连接'],
+    available: ['Available','已開放','已开放'],
+    closed: ['Closed','未開放','未开放'],
+    unknown: ['Unverified','未能確認','未能确认'],
+    checking: ['Checking…','檢查中…','检查中…'],
+    paused: ['Sign-in and registration are closed. You can still use the workspace as a guest.','登入與註冊尚未開放。你可以直接以訪客身分使用工作台。','登录与注册尚未开放。你可以直接以访客身份使用工作台。'],
+    offline: ['Account access could not be verified. Try again or continue as a guest.','無法確認帳戶服務，請重試或以訪客身分繼續。','无法确认账户服务，请重试或以访客身份继续。'],
+    guest: ['Open workspace','進入工作台','进入工作台'],
+    refresh: ['Check again','重新檢查','重新检查'],
+    note: ['Local time · Checks connectivity only. No AI request is generated.','本機時間 · 僅檢查連線，不呼叫 AI 模型。','本机时间 · 仅检查连接，不调用 AI 模型。'],
+    user: ['Username (4–32 letters A–Z, digits or _)','帳號（4–32 個英文字母、數字或底線）','账号（4–32 个英文字母、数字或下划线）'],
+    pass: ['Password (12–128 characters)','密碼（12–128 字元）','密码（12–128 个字符）'],
+    invite: ['Invitation code (optional)','邀請碼（選填）','邀请码（选填）'],
+    login: ['Sign in','登入','登录'], register: ['Register','註冊','注册'],
+    copy: ['Copy invitation','複製邀請連結','复制邀请链接'],
+    copied: ['Invitation copied','已複製邀請連結','已复制邀请链接'],
+    logout: ['Sign out','登出','退出登录'],
+    signed: ['Signed in on this page','已在此頁登入','已在此页登录'],
+    referrals: ['Referrals','成功邀請','成功邀请'],
+    expired: ['Session ended. Please sign in again.','連線已到期，請重新登入。','会话已过期，请重新登录。'],
+    failed: ['Request failed. Check your details and try again.','操作失敗，請檢查資料後再試。','操作失败，请检查资料后再试。'],
+    limited: ['Too many requests. Try again in a minute.','操作太頻繁，請稍後再試。','操作太频繁，请稍后再试。'],
+    local: ['Signed out locally. Server sign-out was not confirmed.','已在本機登出，伺服器未確認。','已在本机退出，服务器未确认。']
+  };
+  const t = key => copy[key][({'zh-Hant':1,'zh-Hans':2})[get('lang').value] || 0];
+  let ai='checking', db='checking', access='checking', status='checking', busy=false;
+  let session=null, expiry, checked=null;
+  const form=get('accountForm');
+  function render(){
+    document.querySelectorAll('[data-fx]').forEach(el => el.textContent=t(el.dataset.fx));
+    for(const [id,key] of [['coreState',ai],['dbState',db],['accessState',access]]){
+      get(id).textContent=t(key);
+      get(id).dataset.tone=['online','available'].includes(key)?'ok':key==='checking'?'wait':'hold';
+    }
+    get('accountStatus').textContent=t(status);
+    get('checkedAt').textContent=checked ? checked.toLocaleTimeString(get('lang').value)+' ·' : '';
+    form.hidden=!!session || access!=='available';
+    get('accountFields').disabled=form.hidden || busy;
+    get('accountMember').hidden=!session;
+    get('accountRefresh').disabled=busy;
+    get('accountLogout').disabled=busy;
+    get('accountShare').disabled=busy;
+    get('accountProfile').textContent=session ? session.username+
+      (Number.isSafeInteger(session.referrals)?' · '+t('referrals')+' '+session.referrals:'') : '';
+  }
+  async function request(url,body,token){
+    const c=new AbortController(), timer=setTimeout(()=>c.abort(),15000);
+    try{
+      const headers={};
+      if(token) headers.Authorization='Bearer '+token;
+      if(body) headers['Content-Type']='application/json';
+      const r=await fetch(url,{headers,method:body?'POST':'GET',body:body?JSON.stringify(body):undefined,
+        credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',cache:'no-store',signal:c.signal});
+      if(!r.ok) throw Object.assign(new Error('Request failed'),{status:r.status});
+      return await r.json();
+    } finally { clearTimeout(timer); }
+  }
+  function forget(){
+    clearTimeout(expiry);
+    session=null;
+    form.reset();
+  }
+  async function refresh(){
+    if(busy) return;
+    busy=true;
+    checked=null;
+    get('accountPass').value='';
+    ai=db=access=status='checking';
+    render();
+    await Promise.all([
+      request(CORE+'/').then(d=>{
+        ai=d?.status==='online' && d.engine==='Cloudflare Workers AI' ? 'online':'unknown';
+      }).catch(()=>ai='unknown').finally(render),
+      request(ACCOUNT+'/health').then(d=>{
+        db=d?.database===true?'online':'unknown';
+        if(db==='online' && d.registrationEnabled===false) access='closed';
+        else if(db==='online' && d.ready===true && d.registrationEnabled===true) access='available';
+        else access='unknown';
+      }).catch(()=>db=access='unknown').finally(render)
+    ]);
+    if(access==='closed') forget();
+    status=access==='available'?(session?'signed':'login'):access==='closed'?'paused':'offline';
+    checked=new Date();
+    busy=false;
+    render();
+  }
+  async function auth(path){
+    if(busy || session || access!=='available' || !form.reportValidity()) return;
+    const payload={username:get('accountUser').value,password:get('accountPass').value};
+    if(path==='/register') payload.invite=get('accountInvite').value.trim();
+    get('accountPass').value='';
+    busy=true;
+    status='checking';
+    render();
+    try{
+      const data=await request(ACCOUNT+path,payload);
+      if(!/^[a-f0-9]{64}$/.test(data.token) || !/^[a-f0-9]{24}$/.test(data.invite) ||
+        data.username!==payload.username.toLowerCase()) throw Error('Unexpected response');
+      session=data;
+      form.reset();
+      expiry=setTimeout(()=>{forget();status='expired';render()},86400000);
+      status='signed';
+      try {
+        const me=await request(ACCOUNT+'/me',null,data.token);
+        session.referrals=me.referrals;
+      } catch(e) {
+        if(e.status===401){forget();status='expired'}
+      }
+    } catch(e){ status=e.status===429?'limited':'failed'; }
+    finally {busy=false;render()}
+  }
+  get('lang').addEventListener('change',render);
+  get('accountRefresh').onclick=refresh;
+  form.onsubmit=e=>{e.preventDefault();auth('/login')};
+  get('accountRegister').onclick=()=>auth('/register');
+  get('accountShare').onclick=async()=>{
+    if(!session || busy) return;
+    const url=new URL(location.pathname,location.origin);
+    url.searchParams.set('ref',session.invite);
+    url.hash='account';
+    try{await navigator.clipboard.writeText(url.href);status='copied'}catch{status='failed'}
+    render();
+  };
+  get('accountLogout').onclick=async()=>{
+    if(!session || busy) return;
+    const token=session.token;
+    forget();
+    busy=true;
+    status='checking';
+    render();
+    try{
+      const result=await request(ACCOUNT+'/logout',{},token);
+      status=result?.ok===true?'login':'local';
+    }catch(e){status=e.status===401?'expired':'local'}
+    finally{busy=false;render()}
+  };
+  const ref=new URLSearchParams(location.search).get('ref');
+  if(/^[a-f0-9]{24}$/.test(ref)) get('accountInvite').defaultValue=ref;
+  refresh();
+})();

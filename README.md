@@ -64,3 +64,8 @@ Opt-in local AES-256-GCM encrypted archives (PBKDF2-HMAC-SHA-256, 600,000 iterat
 
 ## 12.1 Management Insights
 Interactive date/currency-filtered daily summary dashboard, exact-cent signed and absolute totals, latest versus previous recorded date, peak difference, offset warning days, five trend metrics, filtered CSV and two-sheet management XLSX. Only recorded daily summaries are used, one currency at a time; no inference for missing dates or automatic exchange rate conversion. Isolated simulated preview, never exported or saved. Existing 12.0 vault format is unchanged.
+
+## 12.2 Services & account
+[Check the services](https://miaofuteam-code.github.io/future-x-ai/global.html#account) on mobile in English, Traditional Chinese or Simplified Chinese. This panel reads the AI status and account schema separately. It never runs inference. Workspace access stays available to guests. Account inputs stay hidden and disabled unless the account Worker reports database, ready and registrationEnabled all true. The production configuration keeps accounts closed.
+
+The account Worker source now batches the account, session and activity writes. A Pages release does not deploy the Worker. Run the [separate account checks](commercial/global-account/DEPLOY.md) before any launch decision. The commercial Android package and AI backend are unchanged.

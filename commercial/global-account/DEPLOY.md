@@ -1,12 +1,11 @@
-# Global account deployment
-Do not deploy over future-x-ai-core. Use a separate Worker on the existing free plan; do not upgrade billing.
-From this directory, after Cloudflare account authorization:
-1. npx wrangler login
-2. npx wrangler d1 create future-x-global-accounts
-3. Replace the all-zero database_id in wrangler.jsonc with the returned ID. Never commit API tokens.
-4. npx wrangler d1 execute future-x-global-accounts --remote --file=schema.sql
-5. Generate a random 32-byte hexadecimal admin token locally using a trusted cryptographic generator. Store it securely; npx wrangler secret put ADMIN_TOKEN. Never paste it into chat or GitHub.
-6. npx wrangler deploy (GLOBAL_ACCOUNTS_ENABLED remains false).
-7. Verify disabled endpoint returns 503 with allowed Origin. Test PBKDF2 600000 iterations against Worker runtime limits, D1 schema, rate limiting, registration, duplicate registration, login, expiry, logout, referral, admin denial and stats in a separate test environment. If free runtime cannot support secure password hashing, stop; do not weaken hashing or upgrade billing without approval.
-8. Only after tests and operator approval enable accounts, set exact HTTPS Worker URL in global.html and global-admin.html, then verify Pages deployment. Add account recovery, abuse prevention, retention/deletion and privacy review before public launch.
-No paid checkout, analytics tracking, or AI entitlement integration is enabled. Origin restriction is not authentication. Existing public AI endpoint is unaffected.
+# Global account service
+
+This directory is for the separate future-x-global-account Worker. Keep GLOBAL_ACCOUNTS_ENABLED false in production. The AI Worker and commercial membership service have separate deployments. The production D1 binding is already specified. Do not create a second production database or reuse production records in tests.
+
+## 12.2 acceptance checks
+
+- From the repository root with Node 24, run `node --test tests/account.test.mjs`. The test imports the Worker and real schema, emulates the D1 binding using temporary in-memory SQLite, and injects an isolated rate limiter. No Cloudflare credentials or network requests are required.
+- The mobile test uses mocked HTTP responses. Run `node tests/account-ui.cjs` with Playwright Chromium and a local web server at http://127.0.0.1:8877. Check both availability states and a network error. Account requests must remain disabled on ambiguous responses.
+- Pages and the account Worker are deployed independently. Before any public activation, use an isolated test Worker, separate D1 with schema.sql and test-only rate limiter. Set the administrator token using Cloudflare secret storage. Never put it in Git, logs or chat. Verify the signed-in administrator diagnostic on the target runtime, including the 600,000-iteration password hash, while registration is disabled. Local results cannot establish Workers runtime compatibility.
+- In the isolated test environment only, verify registration, duplicate registration, rate limiting, login, referrals, session expiry, logout, unauthorized access, daily counts and failed-write rollback. Verify real D1 behavior and resource limits. If the free runtime is insufficient, keep the service closed. Do not lower hashing cost or upgrade the plan.
+- Obtain owner approval and finish recovery, abuse prevention, deletion, retention and privacy reviews before enabling public access. A positive health check reports table availability and configuration only. It does not certify security or grant paid access.
