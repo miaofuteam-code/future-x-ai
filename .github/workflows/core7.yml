@@ -1,0 +1,52 @@
+name: FUTURE X 7.0 Core Tests
+on:
+  workflow_dispatch:
+  push:
+    branches: [core-7.0, main]
+    paths:
+      - 'core7.js'
+      - 'studio7.js'
+      - 'studio7.css'
+      - 'index.html'
+      - 'app.js'
+      - 'tests/core7*'
+      - 'commercial/build_assets.py'
+      - '.github/workflows/core7.yml'
+permissions:
+  contents: read
+concurrency:
+  group: core7-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Pure logic and existing backend regression tests
+        run: node --test tests/core7.test.mjs tests/team.test.mjs commercial/backend/entitlement.test.mjs
+      - name: Commercial asset isolation
+        run: |
+          python3 commercial/build_assets.py
+          grep -F 'studio7.js' commercial/android/app/src/main/assets/index.html
+          grep -F '6.0 Commercial' commercial/android/app/src/main/assets/index.html
+          ! grep -F 'future-x-ai-core.miaofuteam.workers.dev' commercial/android/app/src/main/assets/app.js
+          for file in core7.js studio7.js commercial/android/app/src/main/assets/*.js; do node --check "$file"; done
+      - name: Install browser test dependencies
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+      - name: Mobile UI and consent checks (mock AI)
+        run: |
+          python3 -m http.server 8877 --bind 127.0.0.1 > /tmp/fx7-http.log 2>&1 &
+          sleep 2
+          node tests/core7-ui.cjs
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: FUTURE-X-7.0-test-screenshot
+          path: dashboard-test.png
+          retention-days: 3
