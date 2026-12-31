@@ -1,0 +1,48 @@
+{
+  "name": "future-x-ai-commercial-test",
+  "main": "staging-entry.mjs",
+  "compatibility_date": "2026-12-31",
+  "workers_dev": true,
+  "vars": {
+    "STAGING_ENABLED": "true",
+    "BILLING_ENABLED": "false",
+    "ALLOW_TEST_PURCHASES": "false",
+    "SAFETY_ENABLED": "true",
+    "TEST_AI_ENABLED": "false"
+  },
+  "d1_databases": [
+    {
+      "binding": "MEMBERS",
+      "database_name": "future-x-members-test",
+      "database_id": "e8c537b9-a38f-4a9f-a9b4-cccc45df418e"
+    }
+  ],
+  "ratelimits": [
+    {
+      "name": "MEMBER_LIMIT",
+      "namespace_id": "6301",
+      "simple": {
+        "limit": 12,
+        "period": 60
+      }
+    },
+    {
+      "name": "TEAM_LIMIT",
+      "namespace_id": "6302",
+      "simple": {
+        "limit": 2,
+        "period": 60
+      }
+    }
+  ],
+  "triggers": {
+    "crons": [
+      "15 3 * * *"
+    ]
+  },
+  "ai": {
+    "binding": "AI"
+  },
+  "preview_urls": false,
+  "keep_vars": true
+}
