@@ -80,8 +80,8 @@ jobs:
           retention-days: 7
           if-no-files-found: error
   sign:
-    # Must remain disabled until the restricted environment, branch policy and private key are verified.
-    if: ${{ false }}
+    # Environment restricted to this exact branch; certificate pinned below.
+    if: github.ref == 'refs/heads/luna-pilot-20270101'
     needs: test-and-build
     environment: luna-pilot-signing
     timeout-minutes: 5
@@ -109,6 +109,7 @@ jobs:
           printf '%s' "$PILOT_CERT_B64" | base64 -d > "$key_dir/cert.der"
           digest=$(sha256sum "$key_dir/cert.der" | cut -d' ' -f1)
           test "$digest" = "$PILOT_CERT_SHA256"
+          test "$digest" = "bad81f167ea6b60513f2989bea79b22b601a7aa0546173329417dd3d99fe4edc"
           mkdir -p dist
           bin="$ANDROID_HOME/build-tools/36.0.0/apksigner"
           "$bin" sign --key "$key_dir/key.pk8" --cert "$key_dir/cert.der" --out dist/FUTURE-X-AI-LUNA-Pilot.apk unsigned/luna-pilot-unsigned.apk

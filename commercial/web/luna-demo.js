@@ -64,5 +64,5 @@
     });
     render();
   }
-  return {calculate,money};
+  return {calculate,money,mount};
 });
