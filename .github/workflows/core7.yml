@@ -25,6 +25,8 @@ on:
       - 'offline.html'
       - 'icons/**'
       - 'tests/pwa*.cjs'
+      - 'finance-dual*'
+      - 'tests/finance-dual*.cjs'
       - 'commercial/build_assets.py'
       - '.github/workflows/core7.yml'
 permissions:
@@ -42,12 +44,13 @@ jobs:
         with:
           node-version: '24'
       - name: Pure logic and existing backend regression tests
-        run: node --test tests/core7.test.mjs tests/team.test.mjs commercial/backend/entitlement.test.mjs tests/analytics.test.cjs tests/growth.test.cjs tests/pwa.test.cjs
+        run: node --test tests/core7.test.mjs tests/team.test.mjs commercial/backend/entitlement.test.mjs tests/analytics.test.cjs tests/growth.test.cjs tests/pwa.test.cjs tests/finance-dual.test.cjs
       - name: Commercial asset isolation
         run: |
           python3 commercial/build_assets.py
           grep -F 'studio7.js' commercial/android/app/src/main/assets/index.html
           grep -F '6.0 Commercial' commercial/android/app/src/main/assets/index.html
+          ! grep -F 'finance-dual.html' commercial/android/app/src/main/assets/index.html
           ! grep -F 'pwa-install.js' commercial/android/app/src/main/assets/index.html
           ! grep -F 'analytics-config.js' commercial/android/app/src/main/assets/index.html
           ! grep -F 'future-x-ai-core.miaofuteam.workers.dev' commercial/android/app/src/main/assets/app.js
@@ -63,6 +66,7 @@ jobs:
           node tests/core7-ui.cjs
           node tests/growth-ui.cjs
           node tests/pwa-ui.cjs
+          node tests/finance-dual-ui.cjs
       - uses: actions/upload-artifact@v4
         if: success()
         with:

@@ -11,6 +11,8 @@ assert 'analytics-config.js' not in html and './analytics.js' not in html
 html=re.sub(r'<!-- FX_PWA_HEAD_START -->.*?<!-- FX_PWA_HEAD_END -->', '', html, flags=re.S)
 html=re.sub(r'<!-- FX_PWA_PANEL_START -->.*?<!-- FX_PWA_PANEL_END -->', '', html, flags=re.S)
 assert 'pwa-install.js' not in html and 'manifest.webmanifest' not in html and 'fxInstallButton' not in html
+html=re.sub(r'<!-- FX_DUAL_WEB_START -->.*?<!-- FX_DUAL_WEB_END -->', '', html, flags=re.S)
+assert 'finance-dual.html' not in html
 # Keep the commercial product label independent of the daily-use website version.
 html=re.sub(r'<title>FUTURE X AI [^<]+</title>', '<title>FUTURE X AI 6.0 Commercial</title>', html, count=1)
 html=re.sub(r'<span class="version">[^<]+</span>', '<span class="version">6.0 Commercial</span>', html, count=1)

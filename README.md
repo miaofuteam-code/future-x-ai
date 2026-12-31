@@ -1,4 +1,4 @@
-# FUTURE X AI 11.4 Mobile Edition (web) / 6.0 Commercial
+# FUTURE X AI 11.5 Finance Operations Edition (web) / 6.0 Commercial
 
 [Open FUTURE X AI](https://miaofuteam-code.github.io/future-x-ai/) · [Backend status](https://future-x-ai-core.miaofuteam.workers.dev/)
 
@@ -42,3 +42,6 @@ Mobile campaign landing pages for ten promotion platforms, share link/message to
 
 ## 11.4 Mobile Edition
 Browser-installed web app with home-screen icons, install guidance and a minimal offline fallback (exact-cent difference calculator). No AI inference offline or native store release. See [Mobile setup and limitations](MOBILE.md).
+
+## 11.5 Finance Operations Edition
+Two-ledger matching by exact reference and integer-cent amount, local duplicate and missing-ID checks, discrepancy report export. See [Dual ledger reconciliation](FINANCE-DUAL.md).
