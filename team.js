@@ -45,8 +45,7 @@ async function startTeam5(){
  teamState5.busy=true;teamState5.result=null;teamState5.error="";teamState5.draftTasks="";renderTeam5();
  try{
   const health=await checkEngine();if(health.version!=="5.0.0"||!health.team?.enabled)throw Error("5.0 协作后端尚未就绪，请稍后再试。");
-  const response=await fetch(API+"/api/team",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message,roles}),signal:AbortSignal.timeout(120000)});
-  const r=await response.json();
+  const {r:response,d:r}=await timedFetch(API+"/api/team",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message,roles})},120000);
   if(!Array.isArray(r.specialists)||!["complete","partial","failed"].includes(r.status)||!Number.isInteger(r.calls)||r.calls<1||r.calls>4)throw Error(r.error||"协作没有返回有效结果");
   if(!response.ok&&r.status!=="failed")throw Error(r.error||"协作请求失败");
   teamState5.result={...r,taskMessage:message};teamState5.draftTasks=Array.isArray(r.tasks)?r.tasks.filter(x=>typeof x==="string").slice(0,5).join("\n"):"";
