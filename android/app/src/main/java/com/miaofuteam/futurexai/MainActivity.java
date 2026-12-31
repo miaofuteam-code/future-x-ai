@@ -51,6 +51,8 @@ public final class MainActivity extends Activity {
     private boolean voicePending;
     private TextToSpeech tts;
     private boolean ttsReady;
+    private boolean startupDnsRetryUsed;
+    private boolean startupPageReady;
     private final android.os.Handler loadHandler = new android.os.Handler(android.os.Looper.getMainLooper());
     private final Runnable loadTimeout = () -> { if (web != null && !isFinishing() && !isDestroyed()) { android.util.Log.w("FutureXLoad", "Main-frame loading timeout"); web.stopLoading(); showError(); } };
 
@@ -175,11 +177,22 @@ public final class MainActivity extends Activity {
                 progress.setVisibility(View.VISIBLE);
             }
             @Override public void onPageFinished(WebView view, String url) {
+                if (NavigationPolicy.isTrustedPage(url) && errorPanel.getVisibility() != View.VISIBLE) startupPageReady = true;
                 loadHandler.removeCallbacks(loadTimeout);
                 progress.setVisibility(View.GONE);
             }
             @Override public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError err) {
-                if (request.isForMainFrame()) { android.util.Log.w("FutureXLoad", "Main-frame WebView error code=" + err.getErrorCode()); showError(); }
+                if (request.isForMainFrame()) {
+                    android.util.Log.w("FutureXLoad", "Main-frame WebView error code=" + err.getErrorCode());
+                    showError();
+                    if (err.getErrorCode() == WebViewClient.ERROR_HOST_LOOKUP && !startupPageReady && !startupDnsRetryUsed
+                            && NavigationPolicy.HOME.equals(request.getUrl().toString())) {
+                        startupDnsRetryUsed = true;
+                        loadHandler.postDelayed(() -> {
+                            if (!isFinishing() && !isDestroyed() && errorPanel.getVisibility() == View.VISIBLE) loadHome();
+                        }, 3000);
+                    }
+                }
             }
             @Override public void onReceivedHttpError(WebView view, WebResourceRequest request, WebResourceResponse err) {
                 if (request.isForMainFrame()) { android.util.Log.w("FutureXLoad", "Main-frame HTTP status=" + err.getStatusCode()); showError(); }
