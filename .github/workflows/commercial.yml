@@ -23,7 +23,7 @@ on:
       - 'finance-*.js'
       - 'finance-dual.html'
       - 'finance-dual.css'
-      - 'tests/finance-*.test.cjs'
+      - 'tests/finance-*.cjs'
 permissions:
   contents: read
 concurrency:
@@ -39,7 +39,7 @@ jobs:
         with:
           node-version: '24'
       - name: Offline backend tests
-        run: node --test commercial/backend/entitlement.test.mjs tests/team.test.mjs tests/core7.test.mjs tests/finance-*.cjs
+        run: node --test commercial/backend/entitlement.test.mjs tests/team.test.mjs tests/core7.test.mjs tests/finance-*.test.cjs
       - name: Generate packaged web assets and validate scripts
         run: |
           python3 commercial/build_assets.py
