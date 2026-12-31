@@ -99,11 +99,12 @@ final class Membership {
    if(closed)return;
    if(result.getResponseCode()!=BillingClient.BillingResponseCode.OK||details.getProductDetailsList().isEmpty()){busy=false;status("会员商品未在 Play Console 上架");return;}
    ProductDetails item=details.getProductDetailsList().get(0);
+   if(!PRODUCT.equals(item.getProductId())||!BillingClient.ProductType.SUBS.equals(item.getProductType())){busy=false;status("会员商品不匹配，未启动支付");return;}
    List<ProductDetails.SubscriptionOfferDetails> offers=item.getSubscriptionOfferDetails();
    if(offers!=null)for(ProductDetails.SubscriptionOfferDetails offer:offers){
     if(!"monthly".equals(offer.getBasePlanId())||offer.getOfferId()!=null)continue;
     List<ProductDetails.PricingPhase> phases=offer.getPricingPhases().getPricingPhaseList();
-    if(phases.size()!=1||!"P1M".equals(phases.get(0).getBillingPeriod()))continue;
+    if(phases.size()!=1||!"P1M".equals(phases.get(0).getBillingPeriod())||phases.get(0).getRecurrenceMode()!=ProductDetails.RecurrenceMode.INFINITE_RECURRING||phases.get(0).getPriceAmountMicros()<=0)continue;
     String price=phases.get(0).getFormattedPrice();
     new AlertDialog.Builder(activity).setTitle("FUTURE X Pro").setMessage(price+" / 月，自动续订；最终价格及取消规则以 Google Play 确认页面为准。").setNegativeButton("取消",(d,w)->busy=false).setOnCancelListener(d->busy=false).setPositiveButton("继续到 Google Play",(d,w)->launch(item,offer)).show();return;
    }
@@ -111,6 +112,7 @@ final class Membership {
   }));
  }
  private void launch(ProductDetails item,ProductDetails.SubscriptionOfferDetails offer){
+  if(closed||!busy||!billing.isReady()||activity.isFinishing()||activity.isDestroyed()){busy=false;return;}
   try{
    BillingFlowParams.ProductDetailsParams p=BillingFlowParams.ProductDetailsParams.newBuilder().setProductDetails(item).setOfferToken(offer.getOfferToken()).build();
    BillingResult result=billing.launchBillingFlow(activity,BillingFlowParams.newBuilder().setProductDetailsParamsList(Collections.singletonList(p)).setObfuscatedAccountId(account(secret)).build());
