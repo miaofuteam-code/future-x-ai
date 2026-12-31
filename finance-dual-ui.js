@@ -1,9 +1,9 @@
 (function(){
   "use strict";
-  const $=id=>document.getElementById(id),api=window.FXDual;
-  const tables={p:null,b:null},epochs={p:0,b:0},books={p:null,b:null},bookRows={p:null,b:null};let result=null,history=[],threshold=10000n,reviewed=new Set(),page=0,filteredItems=[];const pageSize=100;const bankSides=["b"],bankTemplate=$("bCard").cloneNode(true);const ready=()=>!!tables.p&&bankSides.every(side=>!!tables[side]);const status=t=>{$("runStatus").textContent=t};
+  const $=id=>document.getElementById(id),api=window.FXDual,vault=window.FXVault;
+  const tables={p:null,b:null},epochs={p:0,b:0},books={p:null,b:null},bookRows={p:null,b:null};let result=null,history=[],templates=[],vaultBusy=false,threshold=10000n,reviewed=new Set(),page=0,filteredItems=[];const pageSize=100;const bankSides=["b"],bankTemplate=$("bCard").cloneNode(true);const ready=()=>!!tables.p&&bankSides.every(side=>!!tables[side]);const status=t=>{$("runStatus").textContent=t};
   const mapKeys=["Ref","Amount","Debit","Credit"];
-  function invalidate(){result=null;reviewed=new Set();page=0;filteredItems=[];$("report").hidden=true;$("rows").replaceChildren();$("counts").replaceChildren();status(ready()?"栏位已读取，检查映射后开始对账。":"请先读取平台及所有已添加银行流水。");$("compare").disabled=!ready()}
+  function invalidate(){result=null;reviewed=new Set();page=0;filteredItems=[];$("report").hidden=true;$("rows").replaceChildren();$("counts").replaceChildren();status(ready()?"栏位已读取，检查映射后开始对账。":"请先读取平台及所有已添加银行流水。");$("compare").disabled=!ready();refreshVaultControls()}
   function setOptions(side,key,header){
     const el=$(side+key);el.replaceChildren();
     header.forEach((name,i)=>{const opt=document.createElement("option");opt.value=String(i);opt.textContent=name+" [#"+(i+1)+"]";el.append(opt)});
@@ -78,7 +78,7 @@
     const index=side==="b"?1:Number(side.slice(1)),name=$(side+"Name").value.trim().replace(/[\u0000-\u001f\u007f]/g,"").slice(0,40);
     return "Bank "+index+(name?" — "+name:"");
   }
-  function updateBankCount(){$("bankCount").textContent=bankSides.length+" / 5 份银行来源";$("addBank").disabled=bankSides.length>=5}
+  function updateBankCount(){$("bankCount").textContent=bankSides.length+" / 5 份银行来源";$("addBank").disabled=bankSides.length>=5;refreshTemplateControls()}
   function removeBank(side){
     epochs[side]++;resetSource(side);delete tables[side];$(side+"Card").remove();bankSides.splice(bankSides.indexOf(side),1);updateBankCount();invalidate();
   }
@@ -100,13 +100,58 @@
   }
   function renderHistory(){
     $("historyRows").replaceChildren();
-    for(const x of history){const tr=document.createElement("tr");for(const value of [x.date,x.currency,x.bankCount,api.format(x.creditDelta),api.format(x.debitDelta),api.format(x.netDelta),x.exceptions,x.excluded]){const td=document.createElement("td");td.textContent=value;tr.append(td)}$("historyRows").append(tr)}
+    for(const x of history){const tr=document.createElement("tr");for(const value of [x.date,x.currency,x.bankCount,api.format(x.creditDelta),api.format(x.debitDelta),api.format(x.netDelta),x.exceptions,x.excluded]){const td=document.createElement("td");td.textContent=value;tr.append(td)}const td=document.createElement("td"),btn=document.createElement("button");btn.type="button";btn.textContent="移除";btn.setAttribute("aria-label","移除日汇总 "+x.date+" "+x.currency);btn.onclick=()=>{history=history.filter(h=>h!==x);renderHistory()};td.append(btn);tr.append(td);$("historyRows").append(tr)}
     $("historyStatus").textContent=history.length?"已保留 "+history.length+" / 90 组日汇总（本次页面）。":"尚无日汇总。";$("exportHistory").disabled=$("clearHistory").disabled=!history.length;
   }
   $("saveDaily").onclick=()=>{if(!result)return;try{history=api.saveSnapshot(history,api.dailySnapshot(result,result.reportDate,result.currency));renderHistory();$("saveStatus").textContent="已加入 / 更新日汇总："+result.reportDate+" "+result.currency}catch(e){$("saveStatus").textContent=e.message}};
   $("clearHistory").onclick=()=>{history=[];renderHistory()};
   function downloadText(text,file){const url=URL.createObjectURL(new Blob([text],{type:"text/csv;charset=utf-8"})),a=document.createElement("a");a.href=url;a.download=file;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
   $("exportHistory").onclick=()=>{if(history.length)downloadText(api.exportHistory(history),"FUTURE-X-Daily-History.csv")};
+  const VAULT_KEY="future-x-finance-vault-12-v1";
+  function refreshTemplateControls(){
+    const bank=$("templateBank"),sel=$("templateSelect"),oldBank=bank.value,oldTemplate=sel.value;
+    bank.replaceChildren();for(const side of bankSides){const opt=document.createElement("option");opt.value=side;opt.textContent=side==="b"?"Bank 1":"Bank "+side.slice(1);bank.append(opt)}if(bankSides.includes(oldBank))bank.value=oldBank;
+    sel.replaceChildren();if(!templates.length){const opt=document.createElement("option");opt.value="";opt.textContent="尚无模板";sel.append(opt)}
+    for(const t of templates){const opt=document.createElement("option");opt.value=t.name;opt.textContent=t.name;sel.append(opt)}if(templates.some(t=>t.name===oldTemplate))sel.value=oldTemplate;
+    $("applyTemplate").disabled=$("deleteTemplate").disabled=!templates.length;
+  }
+  $("saveTemplate").onclick=()=>{try{const side=$("templateBank").value;if(!tables[side])throw Error("请先读取银行流水并确认栏位");const t=vault.makeTemplate($("templateName").value,tables[side],mapping(side));templates=vault.saveTemplate(templates,t);refreshTemplateControls();$("templateSelect").value=t.name;$("templateStatus").textContent="已保存 / 更新模板："+t.name+"（"+templates.length+" / 30）。请保存加密保险库以长期保留。"}catch(e){$("templateStatus").textContent=e.message}};
+  $("applyTemplate").onclick=()=>{try{const side=$("templateBank").value,t=templates.find(x=>x.name===$("templateSelect").value);if(!t||!tables[side])throw Error("请先选择模板及读取银行流水");const m=vault.applyTemplate(t,tables[side]);for(const [key,value] of Object.entries(m)){const field=key[0].toUpperCase()+key.slice(1);$(side+field).value=String(value)}flip(side);$("templateStatus").textContent="已套用："+t.name+"，请确认当前栏位后重新对账。"}catch(e){$("templateStatus").textContent=e.message}};
+  $("deleteTemplate").onclick=()=>{const name=$("templateSelect").value;templates=templates.filter(t=>t.name!==name);refreshTemplateControls();$("templateStatus").textContent="已从当前页面移除模板；若有旧加密存档，请重新保存以更新。"};
+  $("templateSelect").onchange=()=>{$("templateName").value=$("templateSelect").value};
+  function storageRead(){try{return {ok:true,value:localStorage.getItem(VAULT_KEY)}}catch{return {ok:false,value:null}}}
+  function refreshVaultControls(){
+    // No stored password or cleartext. Reading checks only for the presence of ciphertext.
+    const x=storageRead(),available=!!x.value;
+    $("localVaultStatus").textContent=!x.ok?"此浏览器不允许本机存储；仍可下载加密档案。":available?"此浏览器有加密存档。解密须输入原密码。":"此浏览器尚无加密存档。";
+    for(const id of ["downloadVault","saveLocalVault","downloadEncryptedReport","openLocalVault","deleteLocalVault","openVaultFile"])$(id).disabled=vaultBusy;
+    $("saveLocalVault").disabled=vaultBusy||!x.ok;$("downloadEncryptedReport").disabled=vaultBusy||!result;$("openLocalVault").disabled=$("deleteLocalVault").disabled=vaultBusy||!available;$("openVaultFile").disabled=vaultBusy||!$("vaultFile").files.length;
+  }
+  function takePassword(encrypting){
+    const a=$("vaultPassword").value,b=$("vaultConfirm").value;$("vaultPassword").value="";$("vaultConfirm").value="";
+    vault.checkPassword(a);if(encrypting&&a!==b)throw Error("两次密码不一致，请重新输入");return a;
+  }
+  function downloadArchive(raw,name){const url=URL.createObjectURL(new Blob([raw],{type:"application/octet-stream"})),a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+  function downloadBinary(bytes,name){const url=URL.createObjectURL(new Blob([bytes],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})),a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+  async function vaultOperation(message,fn){
+    if(vaultBusy)return;vaultBusy=true;refreshVaultControls();$("vaultStatus").textContent=message;
+    try{await fn()}catch(e){$("vaultStatus").textContent=e.message||"保险库操作失败"}finally{vaultBusy=false;refreshVaultControls()}
+  }
+  $("downloadVault").onclick=()=>vaultOperation("正在本机加密汇总及模板…",async()=>{const password=takePassword(true),raw=await vault.sealWorkspace(history,templates,password);downloadArchive(raw,"FUTURE-X-Workspace.fxvault");$("vaultStatus").textContent="已生成加密下载档。请妥善保管密码与档案。"});
+  $("saveLocalVault").onclick=()=>vaultOperation("正在加密本机存档…",async()=>{const password=takePassword(true),before=storageRead().value;if(before&&!confirm("用当前汇总及模板覆盖旧浏览器密文？请先确认已有备份。")){ $("vaultStatus").textContent="已取消覆盖。";return; }const raw=await vault.sealWorkspace(history,templates,password);if(storageRead().value!==before)throw Error("浏览器存档在加密期间已变更，请重新确认后保存。");try{localStorage.setItem(VAULT_KEY,raw)}catch(e){throw Error("浏览器保存失败；请改为下载加密档案。")} $("vaultStatus").textContent="已保存加密汇总及模板。建议另下载加密备份。"});
+  $("downloadEncryptedReport").onclick=()=>vaultOperation("正在生成并加密当前 Excel 报告…",async()=>{if(!result)throw Error("请先完成对账");const password=takePassword(true),snapshot=result,bytes=await window.FXExcel.exportReport(snapshot);if(bytes.length>vault.MAX_REPORT)throw Error("完整 Excel 超过 3 MiB 加密档限制，请改为普通报告导出。");const raw=await vault.sealReport(bytes,password);downloadArchive(raw,"FUTURE-X-Full-Report.fxreport");$("vaultStatus").textContent="已生成完整加密报告（.fxreport），可用本页及原密码解密为 Excel。"});
+  async function restoreArchive(raw,password,allowReport){
+    const decoded=await vault.open(raw,password);
+    if(decoded.kind==="report"){if(!allowReport)throw Error("此处只可恢复汇总及模板存档");downloadBinary(decoded.bytes,"FUTURE-X-Recovered-Report.xlsx");$("vaultStatus").textContent="已恢复普通 Excel 下载。该文件不再加密，请妥善保护。";return}
+    if((history.length||templates.length)&&!confirm("以解密存档替换当前页面的日汇总及栏位模板？")){$("vaultStatus").textContent="已取消恢复。";return}
+    history=decoded.history;templates=decoded.templates;renderHistory();refreshTemplateControls();$("templateName").value="";$("templateStatus").textContent="已恢复 "+templates.length+" 个栏位模板。";$("vaultStatus").textContent="已恢复 "+history.length+" 组日汇总及 "+templates.length+" 个模板。"
+  }
+  $("openLocalVault").onclick=()=>vaultOperation("正在解密浏览器存档…",async()=>{const password=takePassword(false),raw=storageRead().value;if(!raw)throw Error("未找到本机加密存档");await restoreArchive(raw,password,false)});
+  $("openVaultFile").onclick=()=>vaultOperation("正在本机解密所选文件…",async()=>{const password=takePassword(false),file=$("vaultFile").files[0];$("vaultFile").value="";if(!file||file.size>vault.MAX_ENVELOPE)throw Error("档案缺少或超过 8 MiB");await restoreArchive(await file.text(),password,true)});
+  $("deleteLocalVault").onclick=()=>{if(!confirm("删除此浏览器的加密存档？已下载的备份不会删除。"))return;try{localStorage.removeItem(VAULT_KEY);$("vaultStatus").textContent="已删除浏览器密文；当前页面的汇总及模板仍保留。"}catch(e){$("vaultStatus").textContent="无法删除浏览器存档"}refreshVaultControls()};
+  $("vaultFile").onchange=refreshVaultControls;
+  window.addEventListener("storage",e=>{if(e.key===VAULT_KEY||e.key===null)refreshVaultControls()});
+  refreshTemplateControls();refreshVaultControls();
   function renderReview(){
     if(!result)return;
     result.review=api.buildReview(result,threshold,reviewed);const t=result.review.totals;
@@ -179,8 +224,8 @@
       for(const [k,n] of Object.entries(r.counts)){const art=document.createElement("article"),span=document.createElement("span"),strong=document.createElement("strong");span.textContent=api.labels[k];strong.textContent=String(n);art.append(span,strong);$("counts").append(art)}
       $("reportNotice").textContent="平台 "+r.platformRows+" 笔、银行 "+r.bankRows+" 笔；排除平台 "+r.excludedP+" 笔、银行 "+r.excludedB+" 笔（重复或无效）。"+(r.excludedP+r.excludedB?"净金额仅包含可比记录，非全部流水总额。":"净金额包含所有有效单笔记录。");
       renderAudit(r);renderSources(r);setupReview();
-      $("report").hidden=false;renderRows();status("对账完成；请复核异常和排除记录。");
-    }catch(e){result=null;$("report").hidden=true;status(e.message);}
+      $("report").hidden=false;renderRows();refreshVaultControls();status("对账完成；请复核异常和排除记录。");
+    }catch(e){result=null;$("report").hidden=true;refreshVaultControls();status(e.message);}
   };
   $("demo").onclick=()=>{
     clearExtra();$("reportDate").value="";$("reportCurrency").value="";
