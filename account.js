@@ -34,7 +34,7 @@
   };
   const t = key => copy[key][({'zh-Hant':1,'zh-Hans':2})[get('lang').value] || 0];
   let ai='checking', db='checking', access='checking', status='checking', busy=false;
-  let session=null, expiry, checked=null;
+  let session=null, expiry, checked=null, referralChecked=null, referralState='';
   const form=get('accountForm');
   function render(){
     document.querySelectorAll('[data-fx]').forEach(el => el.textContent=t(el.dataset.fx));
@@ -63,8 +63,27 @@
     link.value=session?referralLink():'';
     get('fxMemberCount').textContent=session&&Number.isSafeInteger(session.referrals)&&session.referrals>=0?w[3]+session.referrals:w[4];
     get('fxMemberNative').disabled=!session||busy;
+    const refreshButton=get('fxMemberRefresh');
+    if(refreshButton){
+      const labels=zh==='zh-Hant'?['更新推薦數據','最後確認：','尚未確認','更新失敗，顯示上次確認數據','更新中…']:zh==='zh-Hans'?['更新推荐数据','最后确认：','尚未确认','更新失败，显示上次确认数据','更新中…']:['Refresh referral data','Last verified: ','Not verified yet','Refresh failed; showing last verified data','Refreshing…'];
+      refreshButton.textContent=labels[0];refreshButton.disabled=!session||busy;
+      refreshButton.onclick=refreshReferrals;
+      get('fxMemberChecked').textContent=(referralState==='loading'?labels[4]:referralState==='error'?labels[3]+' · ':'')+(referralChecked?labels[1]+referralChecked.toLocaleString(zh):labels[2]);
+    }
     get('fxMemberStatus').textContent='';
     get('fxMemberNative').onclick=async()=>{if(!session||busy)return;const url=referralLink();try{if(navigator.share)await navigator.share({title:'FUTURE X AI',url});else{await navigator.clipboard.writeText(url);get('fxMemberStatus').textContent=t('copied')}}catch(e){if(e.name!=='AbortError'){link.focus();link.select();get('fxMemberStatus').textContent=w[5]}}};
+  }
+  async function refreshReferrals(){
+    if(!session||busy)return;
+    const current=session;
+    busy=true;referralState='loading';render();
+    try{
+      const me=await request(ACCOUNT+'/me',null,current.token);
+      if(session!==current)return;
+      if(!Number.isSafeInteger(me.referrals)||me.referrals<0)throw Error('Invalid referral count');
+      session.referrals=me.referrals;referralChecked=new Date();referralState='';
+    }catch(e){if(session===current){if(e.status===401){forget();status='expired'}else referralState='error'}}
+    finally{busy=false;render()}
   }
   async function request(url,body,token){
     const c=new AbortController(), timer=setTimeout(()=>c.abort(),15000);
@@ -81,6 +100,7 @@
   function forget(){
     clearTimeout(expiry);
     session=null;
+    referralChecked=null;referralState='';
     form.reset();
   }
   async function refresh(){
@@ -120,14 +140,17 @@
       if(!/^[a-f0-9]{64}$/.test(data.token) || !/^[a-f0-9]{24}$/.test(data.invite) ||
         data.username!==payload.username.toLowerCase()) throw Error('Unexpected response');
       session=data;
+      delete session.referrals;
+      referralChecked=null;referralState='';
       form.reset();
       expiry=setTimeout(()=>{forget();status='expired';render()},86400000);
       status='signed';
       try {
         const me=await request(ACCOUNT+'/me',null,data.token);
-        session.referrals=me.referrals;
+        if(!Number.isSafeInteger(me.referrals)||me.referrals<0)throw Error('Invalid referral count');
+        session.referrals=me.referrals;referralChecked=new Date();
       } catch(e) {
-        if(e.status===401){forget();status='expired'}
+        if(e.status===401){forget();status='expired'}else referralState='error';
       }
     } catch(e){ status=e.status===429?'limited':'failed'; }
     finally {busy=false;render()}
