@@ -1,23 +1,26 @@
-# FUTURE X AI
+# FUTURE X AI 3.0
 
-FUTURE X - Your AI Business Platform
+- [Open FUTURE X AI](https://miaofuteam-code.github.io/future-x-ai/)
+- [Backend health](https://future-x-ai-core.miaofuteam.workers.dev/)
+- Cloudflare Workers AI binding: `AI`. No OpenAI API calls.
+- Chat: `@cf/zai-org/glm-4.7-flash`. Image analysis: `@cf/qwen/qwen3.8-27b`.
 
-## Phase 1: AI Orb
+## Features
 
-- Web interface: [FUTURE X AI](https://miaofuteam-code.github.io/future-x-ai/)
-- Backend: [Worker health endpoint](https://future-x-ai-core.miaofuteam.workers.dev/)
-- AI engine: Cloudflare Workers AI (`@cf/zai-org/glm-4.7-flash`), via the `AI` binding. No OpenAI API key is needed by this code.
+The original floating blue orb remains, with a fixed in-page orb shortcut, chat modes for translation, creative writing, business and finance, browser-dependent speech recognition and reading, opt-in browser-local conversation history (12 messages), local task list, and CSV/TSV reconciliation with exact integer-cent arithmetic, expected debit/credit differences and duplicate-row hints. Raw transaction tables are not sent to AI. Image analysis explicitly sends a resized JPEG to Workers AI; do not upload sensitive images. Tasks do not run automatically.
 
-## Deployment
+## Deploy and verify
 
-The existing Cloudflare Worker `future-x-ai-core` connects to the `main` branch of this repository. Build command: none. Deploy command: `npx wrangler deploy`. Root directory: repository root. Wrangler reads `wrangler.jsonc` and deploys `backend/worker.js`.
+The existing Cloudflare Worker `future-x-ai-core` connects to main. Build command: none. Deploy command: `npx wrangler deploy`. Wrangler reads `wrangler.jsonc`. GitHub Pages serves index.html and app.js.
 
-Keep the Cloudflare account on its free plan if zero spending is required. Requests consume the Workers AI daily allowance; errors must not be treated as successful AI replies.
+- Worker health should report 3.0.0 and online.
+- Send a real chat prompt and confirm a successful response.
+- Finance demo should show a 0.89 credit discrepancy, 0.00 debit discrepancy.
+- Vision demo should identify a red circle and blue rectangle (model availability may vary).
+- Enable or disable local memory and test task persistence.
 
-## Verification
+Keep the Cloudflare account on the free plan for zero spending. AI inference consumes the daily shared allowance; availability is not unlimited. No automatic paid fallback. Browser speech recognition may use the browser provider's service and is not supported everywhere.
 
-1. Check that the latest production build succeeds.
-2. Open the Worker health endpoint. Expect `version: 2.0.0`, `status: online`, and `engine: Cloudflare Workers AI`.
-3. Open the web interface, tap the blue orb, and send a short test prompt. A genuine AI response and the connected status confirm end-to-end operation.
+## Limitations
 
-This is a browser-based prototype, not an Android system-wide overlay. The other modules are placeholders. The public chat endpoint has input limits and an origin check, but this is not authentication; add access controls and abuse protection before commercial launch.
+Browser prototype only: no Android system-wide overlay, native Excel workbook import, automatic workflow execution, background notifications, live web search, or cloud-synced memory. The API is publicly callable: its CORS check is not authentication. Add access control and abuse protection before wider launch. Do not use real sensitive customer data in a public prototype.
