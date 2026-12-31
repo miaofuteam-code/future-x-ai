@@ -48,12 +48,13 @@
     const validIndex=i=>Number.isInteger(i)&&i>=0&&i<table.header.length;
     const indices=map.mode==="split"?[map.ref,map.debit,map.credit]:[map.ref,map.amount];
     if((map.mode!=="split"&&map.mode!=="signed")||!indices.every(validIndex)||new Set(indices).size!==indices.length)throw Error("请选取不同的正确栏位 / Map distinct columns");
-    return table.rows.map(({cells,row})=>{
+    return table.rows.map(({cells,row,invalidCols=[]})=>{
       let raw=(cells[map.ref]??"").trim();const ref=raw.length>0&&raw.length<=128&&!/[\u0000-\u001f\u007f]/.test(raw)?raw:"";
       const out={ref,row,amount:null,error:""};
       try{
         if(!ref)throw Error("缺少或无效编号 / Missing or invalid reference");
         if(cells.length!==table.header.length)throw Error("栏位数不符 / Column count mismatch");
+        if(indices.some(i=>invalidCols.includes(i)))throw Error("选取栏位包含公式或 Excel 错误，请转换为数值 / Formula or Excel error in selected columns");
         if(map.mode==="split"){
           const d=cells[map.debit].trim(),c=cells[map.credit].trim();
           if(!d&&!c)throw Error("借贷金额皆空白 / Both amounts blank");

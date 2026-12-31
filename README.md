@@ -1,4 +1,4 @@
-# FUTURE X AI 11.5 Finance Operations Edition (web) / 6.0 Commercial
+# FUTURE X AI 11.6 Excel Pro (web) / 6.0 Commercial
 
 [Open FUTURE X AI](https://miaofuteam-code.github.io/future-x-ai/) · [Backend status](https://future-x-ai-core.miaofuteam.workers.dev/)
 
@@ -45,3 +45,6 @@ Browser-installed web app with home-screen icons, install guidance and a minimal
 
 ## 11.5 Finance Operations Edition
 Two-ledger matching by exact reference and integer-cent amount, local duplicate and missing-ID checks, discrepancy report export. See [Dual ledger reconciliation](FINANCE-DUAL.md).
+
+## 11.6 Excel Pro
+Dual-ledger tool accepts ordinary unencrypted XLSX files directly in addition to CSV/TSV, supports selecting visible sheets and header rows, rejects formulas or Excel errors in mapped transaction fields, and exports a two-sheet XLSX report. See [Dual ledger reconciliation](FINANCE-DUAL.md).

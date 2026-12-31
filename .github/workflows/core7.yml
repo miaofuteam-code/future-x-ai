@@ -26,6 +26,8 @@ on:
       - 'icons/**'
       - 'tests/pwa*.cjs'
       - 'finance-dual*'
+      - 'finance-xlsx.js'
+      - 'tests/finance-xlsx-ui.cjs'
       - 'tests/finance-dual*.cjs'
       - 'commercial/build_assets.py'
       - '.github/workflows/core7.yml'
@@ -67,6 +69,7 @@ jobs:
           node tests/growth-ui.cjs
           node tests/pwa-ui.cjs
           node tests/finance-dual-ui.cjs
+          node tests/finance-xlsx-ui.cjs
       - uses: actions/upload-artifact@v4
         if: success()
         with:
