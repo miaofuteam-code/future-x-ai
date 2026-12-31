@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#07111f">
-<title>FUTURE X AI 8.1</title>
+<title>FUTURE X AI 8.2</title>
 <style>
 *{box-sizing:border-box}
 body{
@@ -100,7 +100,7 @@ footer{text-align:center;padding:30px;color:#637e91;font-size:11px}
 <main>
 <section class="hero">
  <p>WELCOME TO THE FUTURE</p>
- <h1>FUTURE X AI <span class="version">8.1</span></h1>
+ <h1>FUTURE X AI <span class="version">8.2</span></h1>
  <p>未来科技 · 智能工作 · 无限可能</p>
  <button class="orb" onclick="showChat()" aria-label="打开 AI 球">✦</button>
  <p>点击 AI 球，开始智能对话</p>
@@ -141,6 +141,7 @@ footer{text-align:center;padding:30px;color:#637e91;font-size:11px}
 <button class="card" onclick="openTool('memory')"><div class="emoji">🧠</div><h3>记忆设置</h3><p>自主选择本地保存</p></button>
 </section>
 
+<section class="fx7-entry"><h2>✦ AI OFFICE PRO 8.2</h2><p>本地文档工作台 · TXT / CSV 导出 · 打印为 PDF（设备支持时）</p><label for="officeTitle">文件标题</label><input id="officeTitle" maxlength="100" value="FUTURE X Report" style="width:100%;padding:10px"><label for="officeText">报告内容或 CSV 数据</label><textarea id="officeText" rows="8" maxlength="100000" style="width:100%;padding:10px" placeholder="输入报告内容，或粘贴 CSV 数据"></textarea><div class="tools"><button id="officeTxt">导出 TXT</button><button id="officeCsv">导出 CSV</button><button id="officePrint">打印 / PDF</button><button id="officeUseAI">打开 AI 助手</button></div><p id="officeStatus" role="status" class="small">文件仅在本机处理。CSV 不是原生 XLSX；不要输入敏感数据到云端 AI。</p></section><section id="officePrintView" hidden><h1 id="officePrintTitle"></h1><pre id="officePrintText" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></section><style>@media print{body.office-print{background:white;color:black}body.office-print header,body.office-print footer,body.office-print .orb-mini,body.office-print main> :not(#officePrintView){display:none!important}body.office-print #officePrintView{display:block!important}body.office-print main{max-width:none;padding:0}}</style>
 <section id="panel" class="panel">
  <h3>FUTURE X SYSTEM</h3>
  <p>选择智能工具，或点击 AI 球开始对话。财务数据默认仅在设备内处理。</p>
@@ -198,6 +199,19 @@ result.textContent='推荐：'+selected.label+(matches.length>1?'\n其他匹配�
 button.disabled=false;
 });
 button.addEventListener('click',()=>{if(selected)selected.open();});
+})();
+</script>
+<script>
+(function(){
+'use strict';
+const el=id=>document.getElementById(id);
+const status=msg=>{el('officeStatus').textContent=msg};
+function title(){return el('officeTitle').value.trim()||'FUTURE X Report'}
+function download(text,ext,type){const name=title().replace(/[^\p{L}\p{N} _-]/gu,'_').slice(0,80)||'report';const url=URL.createObjectURL(new Blob([text],{type}));const a=document.createElement('a');a.href=url;a.download=name+'.'+ext;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);status('已请求下载 '+name+'.'+ext+'，请检查设备下载记录。')}
+el('officeTxt').onclick=()=>{if(!el('officeText').value.trim())return status('请输入内容');download(title()+'\n\n'+el('officeText').value,'txt','text/plain;charset=utf-8')};
+el('officeCsv').onclick=()=>{try{const rows=parseTable(el('officeText').value);if(rows.length<2||rows[0].length<2||rows.some(r=>r.length!==rows[0].length))throw Error('需要至少两行、两列且列数一致的 CSV / TSV');const safe=v=>{v=String(v);if(/^[\s\uFEFF]*[=+@-]/.test(v)&&!/^[-+]?\d+(?:\.\d+)?$/.test(v.trim()))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};download('\uFEFF'+rows.map(r=>r.map(safe).join(',')).join('\r\n'),'csv','text/csv;charset=utf-8')}catch(e){status('CSV 导出失败：'+e.message)}};
+el('officePrint').onclick=()=>{if(!el('officeText').value.trim())return status('请输入内容');el('officePrintTitle').textContent=title();el('officePrintText').textContent=el('officeText').value;document.body.classList.add('office-print');try{window.print();status('已请求打印；若设备支持，可选择保存为 PDF。')}catch(e){status('打印不可用：'+e.message)}finally{document.body.classList.remove('office-print')}};
+el('officeUseAI').onclick=()=>showChat('business');
 })();
 </script>
 </body>
