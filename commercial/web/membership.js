@@ -27,19 +27,22 @@
   if(result.ok&&['/api/chat','/api/vision','/api/team'].includes(url.pathname)){try{const d=await result.clone().json();const output=typeof d.reply==='string'?d.reply:[...(Array.isArray(d.specialists)?d.specialists.map(x=>x?.text):[]),d.summary].filter(x=>typeof x==='string').join('\n');if(current===epoch&&!deleted&&output.trim())latest=output.slice(0,1500);}catch{}}
   return result;
  };
- let refreshing=false;
+ let refreshing=false,refreshQueued=false;
  async function refresh(){
-  if(refreshing||!secret)return;refreshing=true;updateTier('等待验证');
+  if(!secret||deleted)return;
+  if(refreshing){refreshQueued=true;return;}
+  refreshing=true;const current=epoch;const active=()=>current===epoch&&!deleted;updateTier('等待验证');
   try{
    const health=await realFetch(api+'/',{signal:AbortSignal.timeout(8000),cache:'no-store'});
    const d=await health.json();
+   if(!active())return;
    if(!health.ok||d.billing?.enabled!==true){updateTier('未启用支付');setStatus('商业后端尚未配置，未启动付款。离线工具仍可使用。');return;}
    const r=await fetch(api+'/membership/status',{cache:'no-store',signal:AbortSignal.timeout(20000)});
-   const state=await r.json();if(!r.ok)throw Error('不可验证');
+   const state=await r.json();if(!active())return;if(!r.ok)throw Error('不可验证');
    updateTier(state.tier==='pro'?'Pro · 已验证':'免费 · 本地工具');
    setStatus(state.tier==='pro'?'有效至 '+new Date(state.expiry).toLocaleString():'高级 AI 功能需要有效订阅。实际价格由 Google Play 显示。');
-  }catch{updateTier('未连接');setStatus('暂时无法验证会员，AI 高级功能保持锁定。');}
-  finally{refreshing=false}
+  }catch{if(active()){updateTier('未连接');setStatus('暂时无法验证会员，AI 高级功能保持锁定。');}}
+  finally{refreshing=false;if(refreshQueued){refreshQueued=false;refresh();}}
  }
  document.addEventListener('DOMContentLoaded',()=>{
   for(const [id,command] of [['member-buy','buy'],['member-restore','restore'],['member-key','recover'],['member-import','import'],['member-manage','manage'],['member-delete','delete']])document.getElementById(id).onclick=()=>native(command);

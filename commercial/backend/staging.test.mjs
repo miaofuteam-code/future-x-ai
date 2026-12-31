@@ -35,7 +35,18 @@ test('independent staging: authorization, free, pro, simulation, expiry, revoke,
  clock+=8*86400000;assert.equal((await (await req('/membership/status',member)).json()).tier,'free');
  await set('pro');env.TEST_AI_ENABLED='true';env.AI={};
  for(let i=0;i<4;i++)assert.equal((await req('/api/chat',member,{message:'hi'})).status,200);
- assert.equal((await req('/api/chat',member,{message:'hi'})).status,429);assert.equal(calls,4);
+ for(let i=0;i<6;i++)assert.equal((await req('/api/chat',member,{message:'hi'})).status,429);
+ assert.equal(calls,4);
+ assert.equal(sqlite.prepare('SELECT used FROM staging_global').get().used,4);
+ // A blocked account must not consume the other account's allocation.
+ const secondId=await sha(unknown);
+ assert.equal((await req('/admin/members',admin,{account:secondId,tier:'pro'})).status,200);
+ assert.equal((await req('/api/team',unknown,{task:'test'})).status,200);
+ assert.equal(calls,5);assert.equal(sqlite.prepare('SELECT used FROM staging_global').get().used,8);
+ assert.equal((await req('/api/chat',unknown,{message:'hi'})).status,429);
+ assert.equal(sqlite.prepare('SELECT used FROM staging_global').get().used,8);
+ assert.equal((await req('/account/delete',unknown,{confirm:'DELETE_ACCOUNT',subscriptionUnderstood:true})).status,200);
+ assert.equal(sqlite.prepare('SELECT used FROM staging_global').get().used,8);
  await set('disabled');assert.equal((await req('/membership/status',member)).status,403);
  await set('pro');assert.equal((await req('/account/delete',member,{confirm:'DELETE_ACCOUNT',subscriptionUnderstood:true})).status,200);
  assert.equal((await req('/membership/status',member)).status,410);

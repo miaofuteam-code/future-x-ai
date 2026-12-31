@@ -64,12 +64,12 @@ export function buildStaging({delegate=null,now=()=>Date.now()}={}){
   const d=await body(req,32000);if(typeof d?.message!=='string'||!d.message.trim()||d.message.length>2000)return j({error:'Invalid message'},400);
   return j({success:true,reply:'【测试模拟 · 非真实 AI 回覆】Pro 会员权限已通过服务器验证。',test:true,simulated:true});
  }
- // Hard request allowance shared by all test users. No automatic retries.
+ // Reserve per-account and global allowance atomically. The ledger triggers
+ // increment the global counter only when the account reservation succeeds.
+ // An exhausted account must never drain the allowance of other test users.
  const cost=p==='/api/team'?4:1,day=new Date(now()).toISOString().slice(0,10);
- const global=await db.prepare('INSERT INTO staging_global(day,used) VALUES(?,?) ON CONFLICT(day) DO UPDATE SET used=used+excluded.used WHERE used+excluded.used<=8 RETURNING used').bind(day,cost).first();
- if(!global)return j({error:'Global AI test quota exhausted'},429);
- const per=await db.prepare('INSERT INTO staging_usage(account_id,day,used) VALUES(?,?,?) ON CONFLICT(account_id,day) DO UPDATE SET used=used+excluded.used WHERE used+excluded.used<=4 RETURNING used').bind(account,day,cost).first();
- if(!per)return j({error:'Account AI test quota exhausted'},429);
+ const per=await db.prepare('INSERT INTO staging_usage(account_id,day,used) SELECT ?,?,? WHERE COALESCE((SELECT used FROM staging_global WHERE day=?),0)+?<=8 ON CONFLICT(account_id,day) DO UPDATE SET used=used+excluded.used WHERE used+excluded.used<=4 RETURNING used').bind(account,day,cost,day,cost).first();
+ if(!per)return j({error:'Account or global AI test quota exhausted'},429);
  const forward=new Headers(req.headers);forward.delete('Authorization');forward.set('Origin','https://miaofuteam-code.github.io');
  const result=await delegate.fetch(new Request(req,{headers:forward}),env);
  const after=await db.prepare('SELECT tier,expiry,disabled FROM staging_members WHERE account_id=?').bind(account).first();

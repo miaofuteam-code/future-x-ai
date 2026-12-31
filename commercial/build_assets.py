@@ -69,8 +69,9 @@ for name in ('index.html','app.js','team.js','membership.js','privacy.html'):
     elif name=='team.js':
         content=content.replace('● AI CONNECTED','● 测试 AI 已连接')
     elif name=='membership.js':
-        content=content.replace("resolveAccount();refresh();","resolveAccount();const active=epoch;crypto.subtle.digest('SHA-256',new TextEncoder().encode(secret)).then(b=>{if(active===epoch){const f=document.getElementById('stage-id');if(f)f.value=Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('')}});refresh();")
+        content=content.replace("resolveAccount();refresh();","resolveAccount();const active=epoch;const stageField=document.getElementById('stage-id');if(stageField)stageField.value='';crypto.subtle.digest('SHA-256',new TextEncoder().encode(secret)).then(b=>{if(active===epoch&&stageField)stageField.value=Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('')}).catch(()=>{if(active===epoch&&stageField)stageField.value='测试账户 ID 暂不可用，请重新打开应用';});refresh();")
         content=content.replace("d.billing?.enabled!==true","d.mode!=='staging'||d.test?.enabled!==true")
+        content=content.replace("updateTier('未启用支付')","updateTier('测试后端未就绪')")
         content=content.replace('商业后端尚未配置，未启动付款。离线工具仍可使用。','测试后端尚未配置；离线工具仍可使用。')
         content=content.replace("if(!r.ok)throw Error('不可验证');","if(r.status===403){updateTier('等待管理员开通');setStatus('请将测试账户 ID 提供给管理员；不要分享恢复密钥。');return;}if(!r.ok||state.test!==true)throw Error('不可验证');")
         content=content.replace("'Pro · 已验证':'免费 · 本地工具'","'测试 Pro · 已验证':'测试免费 · 本地工具'")
