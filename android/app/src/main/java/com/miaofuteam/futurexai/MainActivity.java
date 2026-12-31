@@ -52,7 +52,7 @@ public final class MainActivity extends Activity {
     private TextToSpeech tts;
     private boolean ttsReady;
     private final android.os.Handler loadHandler = new android.os.Handler(android.os.Looper.getMainLooper());
-    private final Runnable loadTimeout = () -> { if (web != null && !isFinishing() && !isDestroyed()) { web.stopLoading(); showError(); } };
+    private final Runnable loadTimeout = () -> { if (web != null && !isFinishing() && !isDestroyed()) { android.util.Log.w("FutureXLoad", "Main-frame loading timeout"); web.stopLoading(); showError(); } };
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -179,10 +179,10 @@ public final class MainActivity extends Activity {
                 progress.setVisibility(View.GONE);
             }
             @Override public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError err) {
-                if (request.isForMainFrame()) showError();
+                if (request.isForMainFrame()) { android.util.Log.w("FutureXLoad", "Main-frame WebView error code=" + err.getErrorCode()); showError(); }
             }
             @Override public void onReceivedHttpError(WebView view, WebResourceRequest request, WebResourceResponse err) {
-                if (request.isForMainFrame()) showError();
+                if (request.isForMainFrame()) { android.util.Log.w("FutureXLoad", "Main-frame HTTP status=" + err.getStatusCode()); showError(); }
             }
             // Default SSL error handling cancels invalid certificates. Never bypass.
         });
