@@ -181,3 +181,25 @@
 @media(max-width:360px){.fx-stage-skin .hero{padding:13px}.luna-kicker{font-size:9px}.fx-stage-skin .hero h1{font-size:19px}.fx-stage-skin .hero h1 span{font-size:37px}.fx-stage-primary{padding:7px 9px;font-size:13px}.fx-stage-skin .luna-visual{min-height:125px}}
 @media(prefers-reduced-motion:reduce){.luna-halo{animation:none!important}}
 .fx-stage-skin .hero[data-motion="off"] .luna-halo { animation:none; }
+
+/* Holographic depth: composited rings, emission, highlights and foreground orbit. */
+.luna-depth { display:none;position:absolute;inset:2% 0 14%;z-index:0;pointer-events:none;perspective:240px; }
+.luna-depth i { position:absolute;inset:10%;border:1px solid #a2e6ff90;border-radius:50%;box-shadow:0 0 10px #5ac6ff45,inset 0 0 13px #9edcff30; }
+.luna-depth i:nth-child(1){transform:rotateX(54deg) rotateZ(-26deg) scale(1.16);animation:lunaOrbit 8s ease-in-out infinite}
+.luna-depth i:nth-child(2){transform:rotateY(55deg) rotateZ(38deg) scale(1.1);border-style:dashed;animation:lunaOrbit2 7s ease-in-out infinite}
+.luna-depth i:nth-child(3){inset:3%;border-color:#b6dfff33;transform:rotateX(22deg) scale(.95);box-shadow:0 0 20px #89e0ff40}
+@keyframes lunaOrbit { 50%{transform:rotateX(49deg) rotateZ(21deg) scale(1.16)} }
+@keyframes lunaOrbit2 { 50%{transform:rotateY(48deg) rotateZ(-27deg) scale(1.1)} }
+.fx-stage-skin[data-luna-look="hologram"] .luna-depth,.fx-stage-skin[data-luna-look="violet"] .luna-depth{display:block}
+.fx-stage-skin[data-luna-look="hologram"] .luna-portrait,.fx-stage-skin[data-luna-look="violet"] .luna-portrait{filter:drop-shadow(0 0 7px #96dfff9b) drop-shadow(0 12px 14px #000b)}
+.fx-stage-skin[data-luna-look="hologram"] .luna-visual::after,.fx-stage-skin[data-luna-look="violet"] .luna-visual::after{content:"";position:absolute;z-index:2;inset:4% 6% 18%;border-radius:48%;background:linear-gradient(115deg,transparent 29%,#d0faff25 48%,transparent 66%);mix-blend-mode:screen;pointer-events:none;animation:lunaSweep 5s ease-in-out infinite}
+@keyframes lunaSweep {0%,100%{opacity:.25;transform:translateX(-3%)}50%{opacity:.7;transform:translateX(3%)}}
+.fx-stage-skin[data-luna-look="violet"] .luna-portrait,.fx-stage-skin[data-luna-look="violet"] .luna-chat-avatar img,.fx-stage-skin[data-luna-look="violet"] .luna-account-banner img{filter:hue-rotate(35deg) saturate(1.15) drop-shadow(0 0 5px #bfb0ff85)}
+.fx-stage-skin[data-luna-look="violet"] .hero{background:radial-gradient(ellipse at 88% 37%,#504580 0%,#272b4c 44%,#141b33 76%);border-color:#7773b0}
+.fx-stage-skin[data-luna-look="violet"] .luna-depth i{border-color:#b7a8ff99;box-shadow:0 0 15px #a5a0ff55}
+.luna-look-controls{display:grid;grid-template-columns:1fr;gap:6px;margin:0 0 12px;padding:12px;background:#0e192d;border:1px solid #3d5674;border-radius:12px;color:#d8f2ff}
+.luna-look-controls label{font-size:14px;font-weight:700}
+.luna-look-controls select{padding:9px;background:#182b45;color:#e2f4ff;border:1px solid #597a9e;border-radius:9px;min-height:42px;font-size:14px}
+.luna-look-controls small{font-size:11px;color:#a6bacf}
+@media(prefers-reduced-motion:reduce){.luna-depth i,.luna-visual::after{animation:none!important}}
+.fx-stage-skin .hero[data-motion="off"] .luna-depth i,.fx-stage-skin .hero[data-motion="off"] .luna-visual::after{animation:none}

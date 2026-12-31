@@ -43,7 +43,7 @@ def enhance_stage_html(html):
       <div class="fx-stage-hero-content"><div class="fx-stage-hero-copy">
       <div class="luna-kicker">FUTURE X · 专属助手</div><h1>你好，我是 <span>Luna</span></h1><p>你的 AI · 你的未来</p>
       <button class="fx-stage-primary" type="button" onclick="showChat()">开始对话 <span aria-hidden="true">↗</span></button>
-      </div><div class="fx-stage-orb-wrap luna-visual"><div class="luna-halo" aria-hidden="true"></div><img class="luna-portrait" src="luna-portrait.svg" alt="Luna 银蓝色未来科技助手"><button class="orb" onclick="showChat()" aria-label="打开 AI 球">✦</button><span class="luna-state" aria-live="off">待命</span></div></div>
+      </div><div class="fx-stage-orb-wrap luna-visual"><div class="luna-halo" aria-hidden="true"></div><div class="luna-depth" aria-hidden="true"><i></i><i></i><i></i></div><img class="luna-portrait" src="luna-hologram.svg" alt="Luna 银蓝色未来科技助手"><button class="orb" onclick="showChat()" aria-label="打开 AI 球">✦</button><span class="luna-state" aria-live="off">待命</span></div></div>
       </section><h2 class="fx-stage-heading">常用功能</h2>
       <nav class="fx-stage-quick" aria-label="常用功能">
       <button type="button" onclick="openTeam5()"><span aria-hidden="true">◈</span><strong>Luna AI 团队</strong><i aria-hidden="true">›</i></button>
@@ -77,8 +77,8 @@ def enhance_stage_html(html):
     assert rest.endswith('</section>')
     member = before + '<div class="tools">' + refresh + '</div>' + folded('订阅与账户管理',marker + rest[:-len('</section>')]) + '</section>'
 
-    account_view = heading('我的') + '<div class="luna-account-banner"><img src="luna-portrait.svg" alt=""><div><strong>LUNA Edition</strong><small>独立测试 · 非正式订阅</small></div></div>' + member + '<div class="fx-stage-folds">' + (
-        folded('外观设置', controls.group(0), 'fx-stage-category') +
+    account_view = heading('我的') + '<div class="luna-account-banner"><img src="luna-hologram.svg" alt=""><div><strong>LUNA Edition</strong><small>独立测试 · 非正式订阅</small></div></div>' + member + '<div class="fx-stage-folds">' + (
+        folded('外观设置', '<div class="luna-look-controls"><label for="lunaAppearance">Luna 外型</label><select id="lunaAppearance"><option value="hologram">8D 全息银蓝</option><option value="classic">经典银蓝</option><option value="violet">星夜紫晶</option></select><small>只保存在本机 · 可随时切换</small></div>'+controls.group(0), 'fx-stage-category') +
         folded('记忆与隐私',grid([8])+modules['secText'],'fx-stage-category') +
         folded('内容舉報',report,'fx-stage-category')
     ) + '</div>'
@@ -90,7 +90,7 @@ def enhance_stage_html(html):
       </nav>'''
 
     # Chat voice settings stay available without occupying the message area by default.
-    chat = chat.replace('<span class="fx-chat-orb248" aria-hidden="true"></span>', '<span class="fx-chat-orb248 luna-chat-avatar" aria-hidden="true"><img src="luna-portrait.svg" alt=""></span>')
+    chat = chat.replace('<span class="fx-chat-orb248" aria-hidden="true"></span>', '<span class="fx-chat-orb248 luna-chat-avatar" aria-hidden="true"><img src="luna-hologram.svg" alt=""></span>')
     chat = chat.replace('<h2>FUTURE X AI</h2>', '<h2>Luna <small class="luna-chat-state">待命</small></h2>')
     chat = chat.replace('你好！我是 FUTURE X AI 助手。很高兴与你见面！', '你好，我是 Luna，你的 FUTURE X AI 助手。今天想完成什么？')
     chat = chat.replace('通用助手 · Cloudflare Workers AI', '通用助手 · 测试后端',1)

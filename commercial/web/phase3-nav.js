@@ -54,6 +54,23 @@
     if(!details.matches?.('details.fx-stage-category[open]'))return;
     for(const other of details.parentElement.children)if(other!==details&&other.matches('details.fx-stage-category'))other.open=false;
   },true);
+  // Local appearance preference; no network or account information is involved.
+  const look=document.getElementById('lunaAppearance');
+  const styles=new Set(['hologram','classic','violet']);
+  function applyLook(value){
+    if(!styles.has(value))value='hologram';
+    document.body.dataset.lunaLook=value;
+    const asset=value==='classic'?'luna-portrait.svg':'luna-hologram.svg';
+    for(const img of document.querySelectorAll('.luna-portrait,.luna-chat-avatar img,.luna-account-banner img'))img.src=asset;
+    if(look)look.value=value;
+  }
+  let savedLook='hologram';
+  try{savedLook=localStorage.getItem('fx-luna-appearance-v1')||savedLook}catch{}
+  applyLook(savedLook);
+  look?.addEventListener('change',()=>{
+    applyLook(look.value);
+    try{localStorage.setItem('fx-luna-appearance-v1',look.value)}catch{}
+  });
   // Visual feedback reflects existing request state only; never claims an online connection.
   const send=document.getElementById('sendButton'), messages=document.getElementById('messages');
   let resetTimer;

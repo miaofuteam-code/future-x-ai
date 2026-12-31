@@ -73,6 +73,7 @@ jobs:
           unzip -l dist/FUTURE-X-AI-6.0-unsigned.aab | grep -F base/assets/finance-dual.html
           unzip -l dist/FUTURE-X-AI-6.0-unsigned.aab | grep -F base/assets/privacy.html
           unzip -l dist/FUTURE-X-AI-LUNA-Edition-Test.apk | grep -F assets/luna-portrait.svg
+          unzip -l dist/FUTURE-X-AI-LUNA-Edition-Test.apk | grep -F assets/luna-hologram.svg
           if unzip -l dist/FUTURE-X-AI-6.0-unsigned.aab | grep -Fq assets/luna-portrait.svg; then exit 1; fi
           (cd dist && sha256sum *.apk *.aab > SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4
