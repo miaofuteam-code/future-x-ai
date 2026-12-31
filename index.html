@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#07111f">
-<title>FUTURE X AI 8.9</title>
+<title>FUTURE X AI 9.0</title>
 <style>
 *{box-sizing:border-box}
 body{
@@ -113,13 +113,14 @@ footer{text-align:center;padding:30px;color:#637e91;font-size:11px}
 <main>
 <section class="hero">
  <p>WELCOME TO THE FUTURE</p>
- <h1>FUTURE X AI <span class="version">8.9</span></h1>
+ <h1>FUTURE X AI <span class="version">9.0</span></h1>
  <p>未来科技 · 智能工作 · 无限可能</p>
  <button class="orb" onclick="showChat()" aria-label="打开 AI 球">✦</button>
  <p>点击 AI 球，开始智能对话</p><div class="orb-controls"><label for="orbTheme">AI 球主题</label><select id="orbTheme"><option value="blue">Quantum Blue</option><option value="violet">Nebula Purple</option><option value="emerald">Emerald Core</option><option value="gold">Solar Gold</option></select><label><input id="orbMotion" type="checkbox" checked> 动态光环</label></div><p id="orbPreferenceStatus" class="small" role="status"></p>
  <p>YOUR INTELLIGENCE. YOUR FUTURE.</p>
 </section>
 
+<section class="fx7-entry" id="ultimateCenter"><h2>✦ ULTIMATE CONTROL CENTER 9.0</h2><p>统一功能导航 · 本地界面结构检查</p><label for="ultimateSearch">搜索功能</label><input id="ultimateSearch" type="search" placeholder="财务、编程、安全、会员…" style="width:100%;padding:10px"><div id="ultimateNav" class="tools"></div><button class="secondary" id="ultimateCheck">检查功能入口</button><pre id="ultimateResult" class="report" role="status" hidden></pre></section>
 <section class="fx7-entry"><h2>✦ HYPER BRAIN 8.1</h2><p>本地任务分类 · 智能工具推荐 · 不消耗 AI 额度</p><label for="hyperTask">你想完成什么任务？</label><textarea id="hyperTask" maxlength="1200" rows="3" style="width:100%;background:#07111f;color:white;border:1px solid #28617a;border-radius:10px;padding:12px" placeholder="例如：检查 Excel 入金差额"></textarea><div class="tools"><button type="button" id="hyperAnalyze">分析任务</button><button type="button" id="hyperOpen" disabled>打开推荐工具</button></div><p id="hyperResult" class="report" role="status">等待任务。分类仅在设备内完成，不会自动发送数据。</p></section>
 <section class="fx7-entry"><h2>✦ AI 智能工作台</h2><p>长期知识 · 任务规划 · 结果检查 · 本机控制台</p><button class="send" onclick="openStudio7()">打开 FUTURE X CORE</button></section>
 <section class="team-entry"><div><h2>多智能体协作中心</h2><p>选择专家分工分析，由核心 AI 综合建议。</p></div><button class="send" onclick="openTeam5()">启动 AI 团队</button></section>
@@ -302,5 +303,6 @@ el('secErase').onclick=()=>{if(sending)return result('请等待当前 AI 请求�
 </script>
 <script>(function(){const hero=document.querySelector('.hero'),theme=document.getElementById('orbTheme'),motion=document.getElementById('orbMotion'),status=document.getElementById('orbPreferenceStatus');const allowed=['blue','violet','emerald','gold'];try{const p=JSON.parse(localStorage.getItem('fx88-orb')||'{}');if(p&&allowed.includes(p.theme))theme.value=p.theme;if(p&&typeof p.motion==='boolean')motion.checked=p.motion}catch(e){}function apply(save){hero.dataset.orb=theme.value;hero.dataset.motion=motion.checked?'on':'off';if(save){try{localStorage.setItem('fx88-orb',JSON.stringify({theme:theme.value,motion:motion.checked}));status.textContent='外观偏好已保存在本机。'}catch(e){status.textContent='外观已更新，但本机保存失败。'}}}theme.addEventListener('change',()=>apply(true));motion.addEventListener('change',()=>apply(true));apply(false)})();</script>
 <script>(function(){const el=id=>document.getElementById(id);el('bizCalc').onclick=()=>{const ids=['bizPrice','bizCount','bizFee','bizCost'];if(ids.some(id=>!el(id).value.trim()||!el(id).checkValidity())){el('bizResult').textContent='请输入有效范围内的数值。';return}const [price,count,fee,cost]=ids.map(id=>Number(el(id).value));const gross=Math.round(price*100)*count;const commission=Math.round(gross*fee/100);const net=gross-commission-Math.round(cost*100);const fmt=n=>'RM '+(n/100).toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2});el('bizResult').textContent=['模拟月度总收入：'+fmt(gross),'假设平台费用：'+fmt(commission),'预计其他成本：'+fmt(Math.round(cost*100)),'模拟月度余额：'+fmt(net),'未计入税费、退款或未填写的成本；不是实际收入。'].join('\n');};})();</script>
+<script>(function(){'use strict';const el=id=>document.getElementById(id);const modules=[['AI 对话','chat',()=>showChat()],['财务对账','panel',()=>openWork()],['多智能体','panel',()=>openTeam5()],['知识工作台','panel',()=>openStudio7()],['任务管理','panel',()=>openWorkflow()],['智能分类','hyperTask'],['办公报告','officeTitle'],['自动化流程','autoTemplate'],['互联网研究','liveQuery'],['任务备份','nexusExport'],['编程开发','devMode'],['隐私安全','secText'],['商业收入会员模拟','bizPrice'],['AI 球外观','orbTheme']];function render(){const q=el('ultimateSearch').value.trim().toLowerCase();const nav=el('ultimateNav');nav.replaceChildren();modules.filter(m=>m[0].toLowerCase().includes(q)).forEach(m=>{const b=document.createElement('button');b.type='button';b.textContent=m[0];b.onclick=()=>{if(m[2]){m[2]();return}const target=el(m[1]);if(target){target.scrollIntoView({block:'center'});target.focus({preventScroll:true})}};nav.append(b)});if(!nav.children.length)nav.textContent='没有匹配功能';}el('ultimateSearch').addEventListener('input',render);el('ultimateCheck').onclick=()=>{const lines=modules.map(m=>(el(m[1])?'[入口存在] ':'[入口缺失] ')+m[0]);const funcs=[['AI 对话',typeof showChat],['财务',typeof openWork],['多智能体',typeof openTeam5],['知识工作台',typeof openStudio7],['任务管理',typeof openWorkflow]];el('ultimateResult').textContent=lines.concat(funcs.map(f=>(f[1]==='function'?'[函数存在] ':'[函数缺失] ')+f[0]),'仅检查页面元素和函数存在性，不代表功能、网络、支付或 Android 测试通过。').join('\n');el('ultimateResult').hidden=false};render()})();</script>
 </body>
 </html>
