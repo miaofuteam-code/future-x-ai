@@ -35,6 +35,10 @@ on:
       - 'tests/finance-xlsx-ui.cjs'
       - 'tests/finance-dual*.cjs'
       - 'commercial/build_assets.py'
+      - 'commercial/web/**'
+      - 'commercial/store/**'
+      - 'commercial/delete-account*'
+      - 'tests/commercial-phase2-ui.cjs'
       - '.github/workflows/core7.yml'
 permissions:
   contents: read
@@ -83,6 +87,14 @@ jobs:
           node tests/finance-dual-review.cjs
           node tests/finance-dual-vault-ui.cjs
           node tests/finance-dual-insights-ui.cjs
+          node tests/commercial-phase2-ui.cjs
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: FUTURE-X-Play-Store-Materials-Draft
+          path: store-preview/
+          if-no-files-found: error
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         if: success()
         with:

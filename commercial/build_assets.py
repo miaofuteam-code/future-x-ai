@@ -23,9 +23,18 @@ panel='''<section class="panel" id="membership">
 <h2>Commercial · 会员中心</h2><p id="member-tier">等待验证</p>
 <p class="small" id="member-status" role="status">商业版 · 本地工具免费，AI 需要服务器验证会员。</p>
 <div class="tools"><button id="member-buy">订阅 Pro</button><button id="member-restore">恢复购买</button><button id="member-refresh">刷新会员</button><button id="member-manage">管理订阅</button></div>
-<div class="tools"><button id="member-key">账户恢复密钥</button><button id="member-import">恢复账户</button></div>
-<p class="small"><a href="privacy.html">隐私政策草案 / Privacy notice draft</a></p><p class="small">请保管恢复密钥。未验证的购买、退款、到期或服务离线不会解锁 AI。付费功能尚未正式开放。</p>
-</section>'''
+<div class="tools"><button id="member-key">账户恢复密钥</button><button id="member-import">恢复账户</button><button id="member-delete">删除账户 / Delete account</button></div>
+<p class="small"><a href="privacy.html">隐私政策及使用条款 / Privacy &amp; terms</a></p><p class="small">请保管恢复密钥。未验证的购买、退款、到期或服务离线不会解锁 AI。付费功能尚未正式开放。</p>
+</section>
+<section class="panel" id="fx-report">
+<h2>AI 内容舉報 / Report AI content</h2>
+<p class="small">仅在你确认时发送下方文字及类别。请先删除个人资料、凭证和财务数据；不会自动发送提示词或完整聊天。</p>
+<label for="report-category">原因 / Reason</label>
+<select id="report-category"><option value="harmful">不当或有害 / Harmful</option><option value="privacy">隐私 / Privacy</option><option value="misleading">误导 / Misleading</option><option value="other">其他 / Other</option></select>
+<label for="report-output">选择或修订要舉報的 AI 回复（最多 1500 字符）</label>
+<textarea id="report-output" rows="4" maxlength="1500" placeholder="最近 AI 回复可复制到此处"></textarea>
+<div class="tools"><button id="report-latest">载入最近回复 / Load latest</button><button id="report-send">提交舉報 / Submit</button></div>
+<p id="report-status" role="status" class="small">尚未提交。</p></section>'''
 assert '<main>' in html and '<script src="app.js?' in html
 html=html.replace('<main>','<main>'+panel,1).replace('<script src="app.js?', '<script src="membership.js"></script>\n<script src="app.js?',1)
 (dst/'index.html').write_text(html)

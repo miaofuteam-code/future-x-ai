@@ -8,7 +8,8 @@ export const sha=async s=>hex(await crypto.subtle.digest("SHA-256",enc.encode(s)
 export const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/=/g,"").replace(/\+/g,"-").replace(/\//g,"_");
 const from64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 export function accountSecret(request){const m=/^Bearer ([a-f0-9]{64})$/.exec(request.headers.get("Authorization")||"");return m?.[1]||null}
-export function verifiedState(data,account,now=Date.now()){
+export function verifiedState(data,account,now=Date.now(),allowTest=false){
+ if(data?.testPurchase&&!allowTest)return null;
  if(typeof account!=="string"||!/^[a-f0-9]{64}$/.test(account)||data?.externalAccountIdentifiers?.obfuscatedExternalAccountId!==account)return null;
  if(!["SUBSCRIPTION_STATE_ACTIVE","SUBSCRIPTION_STATE_IN_GRACE_PERIOD","SUBSCRIPTION_STATE_CANCELED"].includes(data.subscriptionState))return null;
  if(!Array.isArray(data.lineItems)||!Number.isFinite(now))return null;

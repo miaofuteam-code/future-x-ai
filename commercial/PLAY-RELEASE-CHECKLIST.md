@@ -23,3 +23,6 @@ Official references:
 - https://support.google.com/googleplay/android-developer/answer/13327111
 - https://support.google.com/googleplay/android-developer/answer/9859455
 - https://developer.android.com/google/play/billing/deprecation-faq
+
+## Phase 2 update (staging)
+Account deletion, user-confirmed report submission, admin report review, on-device key encryption, test-purchase isolation, and proposed retention cleanup have been implemented in the preparation branch. See PHASE2-DEPLOY-GATE.md. Actual D1 deployment, public deletion page, verified privacy policy, moderation and Play payments remain blockers; no main merge or publish.

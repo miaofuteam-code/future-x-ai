@@ -139,4 +139,11 @@ jobs:
             adb install dist/FUTURE-X-AI-6.0-commercial-preview.apk
             adb shell am start -W -n com.miaofuteam.futurexai.commercialpreview/com.miaofuteam.futurexai.MainActivity
             adb shell pidof com.miaofuteam.futurexai.commercialpreview
-            bash -c 'for i in 1 2 3 4 5 6; do sleep 4; adb shell uiautomator dump /sdcard/fx6.xml || true; adb shell cat /sdcard/fx6.xml > ui.xml || true; if grep -Fq "会员中心" ui.xml && grep -Fq "com.miaofuteam.futurexai.commercialpreview" ui.xml; then echo "Packaged membership UI visible"; exit 0; fi; done; cat ui.xml; adb logcat -d -s AndroidRuntime ActivityManager chromium | tail -n 150; exit 1'
+            bash -c 'for i in 1 2 3 4 5 6; do sleep 4; adb shell uiautomator dump /sdcard/fx6.xml || true; adb shell cat /sdcard/fx6.xml > ui.xml || true; if grep -Fq "会员中心" ui.xml && grep -Fq "com.miaofuteam.futurexai.commercialpreview" ui.xml; then echo "Packaged membership UI visible"; adb exec-out screencap -p > commercial-phone-preview.png; test -s commercial-phone-preview.png; exit 0; fi; done; cat ui.xml; adb logcat -d -s AndroidRuntime ActivityManager chromium | tail -n 150; exit 1'
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: FUTURE-X-Commercial-Android-Screenshot
+          path: commercial-phone-preview.png
+          if-no-files-found: error
+          retention-days: 7

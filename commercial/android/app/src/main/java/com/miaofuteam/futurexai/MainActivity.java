@@ -219,7 +219,25 @@ public final class MainActivity extends Activity {
     }
 
     private void emitMembership(JSONObject data) {
-        if(web==null || !NavigationPolicy.HOME.equals(web.getUrl())) return;
+        if(web==null) return;
+        if("deleted".equals(data.optString("type"))){
+            // Deletion may finish after the user navigated to another bundled page.
+            pendingExport=null;
+            if(pendingFile!=null){pendingFile.onReceiveValue(null);pendingFile=null;}
+            if(tts!=null)tts.stop();
+            android.webkit.WebStorage.getInstance().deleteAllData();
+            web.clearCache(true);
+            if(NavigationPolicy.isTrustedPage(web.getUrl())){
+                web.evaluateJavascript("(function(){try{localStorage.clear();sessionStorage.clear();return true;}catch(e){return false;}})()", result->{
+                    if(isFinishing()||isDestroyed())return;
+                    loadHome();web.clearHistory();
+                    String message=data.optString("value")+("true".equals(result)?"":"\n本机清除未确认，请在 Android 设置中清除应用数据。");
+                    new android.app.AlertDialog.Builder(this).setTitle("账户删除 / Account deletion").setMessage(message).setPositiveButton("关闭",null).show();
+                });
+            }else{loadHome();toast(data.optString("value")+"：请在 Android 设置中确认清除本机资料。");}
+            return;
+        }
+        if(!NavigationPolicy.HOME.equals(web.getUrl())) return;
         web.evaluateJavascript("window.dispatchEvent(new CustomEvent('futurex-membership',{detail:JSON.parse("+JSONObject.quote(data.toString())+")}));",null);
     }
 
