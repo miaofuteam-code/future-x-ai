@@ -3,7 +3,7 @@ root=Path(__file__).resolve().parent.parent
 dst=root/'commercial/android/app/src/main/assets'
 dst.mkdir(parents=True,exist_ok=True)
 html=(root/'index.html').read_text()
-html=html.replace('FUTURE X AI 5.0','FUTURE X AI 6.0').replace('<!-- Commercial -->','')
+html=html.replace('FUTURE X AI 7.0','FUTURE X AI 6.0 Commercial').replace('<span class="version">7.0</span>','<span class="version">6.0 Commercial</span>').replace('FUTURE X AI 5.0','FUTURE X AI 6.0').replace('<!-- Commercial -->','')
 html=html.replace('<meta charset="UTF-8">','''<meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src https://future-x-ai-commercial.miaofuteam.workers.dev; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'; object-src 'none'">''')
 panel='''<section class="panel" id="membership">
@@ -23,4 +23,6 @@ team=(root/'team.js').read_text().replace('health.version!=="5.0.0"','health.ver
 (dst/'team.js').write_text(team)
 (dst/'workbench.js').write_bytes((root/'workbench.js').read_bytes())
 (dst/'membership.js').write_bytes((root/'commercial/web/membership.js').read_bytes())
+for name in ("core7.js", "studio7.js", "studio7.css"):
+    (dst/name).write_bytes((root/name).read_bytes())
 print("Bundled existing orb, AI features, financial workbench and membership assets")

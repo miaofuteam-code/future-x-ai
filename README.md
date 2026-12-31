@@ -1,4 +1,4 @@
-# FUTURE X AI 5.0
+# FUTURE X AI 7.0 (daily-use web) / 6.0 Commercial
 
 [Open FUTURE X AI](https://miaofuteam-code.github.io/future-x-ai/) · [Backend status](https://future-x-ai-core.miaofuteam.workers.dev/)
 
@@ -32,3 +32,7 @@ Not a bank integration, native Android overlay, accounting audit, autonomous age
 ## Android preview
 
 See [Android build instructions](android/README.md) and the [Android Actions workflow](.github/workflows/android.yml). This is an independently installable online WebView preview, not a system-wide overlay or production-signed release.
+
+## 7.0 Super Intelligence Core
+
+The daily-use web app and existing online Android shell now offer a local knowledge studio: explicit profile and up to 40 notes, keyword retrieval (Chinese and English), editable note records, selected-snippet preview and explicit consent before one AI call. This is keyword retrieval, not vector search or automatic memory injection. The planner creates a local time-budget template or an optional real AI draft; tasks are only added after manual review. The checker counts surface indicators and optionally requests AI critique, never claims verified facts. Local dashboard counts only this device's new workbench activity, not commercial users, revenue or server quotas. No autonomous execution or background calls. Existing backend version 5.0.0, endpoints and free allowance stay unchanged. 6.0 Commercial packages the same tools but keeps all cloud calls gated behind its membership backend; no live payment, paid service or new backend deployment. Do not store secrets or sensitive bank/customer data. `node --test tests/core7.test.mjs tests/team.test.mjs commercial/backend/entitlement.test.mjs` validates pure logic and mocked backend behavior.

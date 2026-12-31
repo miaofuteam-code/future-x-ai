@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#07111f">
-<title>FUTURE X AI 5.0</title>
+<title>FUTURE X AI 7.0</title>
 <style>
 *{box-sizing:border-box}
 body{
@@ -89,6 +89,7 @@ footer{text-align:center;padding:30px;color:#637e91;font-size:11px}
 
 .team-entry{display:flex;align-items:center;justify-content:space-between;gap:12px;background:linear-gradient(120deg,#10304a,#0d1e30);border:1px solid #28728c;border-radius:15px;padding:14px;margin-bottom:20px}.team-entry h2{margin:0 0 6px;color:#64e5ff}.team-entry p{margin:0;color:#a5bfce;font-size:13px}.team-entry button{flex-shrink:0}.team-core{display:flex;align-items:center;gap:14px;padding:14px;border-radius:12px;background:#0b2034;border:1px solid #23617a}.team-core h4{margin:0 0 6px;color:#61e6ff;letter-spacing:2px}.team-core p{font-size:12px;color:#a9ddeb;margin:0}.team-orb{width:64px;height:64px;display:grid;place-items:center;border-radius:50%;flex-shrink:0;background:radial-gradient(circle at 35% 30%,#eaffff,#24c5e9 25%,#07518b 65%,#07111f);box-shadow:0 0 20px #13c8ff;font-size:25px}.team-roles{display:grid;grid-template-columns:1fr 1fr;gap:8px}.panel .team-role{display:flex;align-items:flex-start;gap:8px;background:#102a40;border:1px solid #28516a;border-radius:10px;padding:10px;margin:0;cursor:pointer}.panel .team-role:has(input:checked){border-color:#53e8ff;background:#173f55}.panel .team-role input{width:auto;margin:3px 0;accent-color:#24c5e9}.team-role strong,.team-role small{display:block}.team-role strong{font-size:14px;color:white}.team-role small{font-size:11px;line-height:1.4;color:#a5bfce;margin-top:4px}.team-result{border:1px solid #28516a;border-radius:10px;margin:10px 0;padding:10px;background:#102a40}.team-result summary{color:#a9ddeb;font-weight:bold;font-size:14px;cursor:pointer;margin-bottom:8px}.team-result .report{font-size:13px;line-height:1.5}.panel .send{padding:12px 14px}.panel button:disabled{opacity:.5;cursor:not-allowed}@media(max-width:360px){.team-entry{flex-wrap:wrap}.team-roles{grid-template-columns:1fr}}
 </style>
+<link rel="stylesheet" href="studio7.css?v=7.0.0">
 </head>
 <body>
 <header>
@@ -99,13 +100,14 @@ footer{text-align:center;padding:30px;color:#637e91;font-size:11px}
 <main>
 <section class="hero">
  <p>WELCOME TO THE FUTURE</p>
- <h1>FUTURE X AI <span class="version">5.0</span></h1>
+ <h1>FUTURE X AI <span class="version">7.0</span></h1>
  <p>未来科技 · 智能工作 · 无限可能</p>
  <button class="orb" onclick="showChat()" aria-label="打开 AI 球">✦</button>
  <p>点击 AI 球，开始智能对话</p>
  <p>YOUR INTELLIGENCE. YOUR FUTURE.</p>
 </section>
 
+<section class="fx7-entry"><h2>✦ AI 智能工作台</h2><p>长期知识 · 任务规划 · 结果检查 · 本机控制台</p><button class="send" onclick="openStudio7()">打开 FUTURE X CORE</button></section>
 <section class="team-entry"><div><h2>多智能体协作中心</h2><p>选择专家分工分析，由核心 AI 综合建议。</p></div><button class="send" onclick="openTeam5()">启动 AI 团队</button></section>
 <h2>✦ AI 智能中心</h2>
 <section class="grid">
@@ -170,5 +172,7 @@ footer{text-align:center;padding:30px;color:#637e91;font-size:11px}
 <script src="app.js?v=5.0.1"></script>
 <script src="workbench.js?v=4.0.2"></script>
 <script src="team.js?v=5.0.0"></script>
+<script src="core7.js?v=7.0.0"></script>
+<script src="studio7.js?v=7.0.0"></script>
 </body>
 </html>
