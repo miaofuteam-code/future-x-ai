@@ -1,0 +1,26 @@
+from pathlib import Path
+root=Path(__file__).resolve().parent.parent
+dst=root/'commercial/android/app/src/main/assets'
+dst.mkdir(parents=True,exist_ok=True)
+html=(root/'index.html').read_text()
+html=html.replace('FUTURE X AI 5.0','FUTURE X AI 6.0').replace('<!-- Commercial -->','')
+html=html.replace('<meta charset="UTF-8">','''<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src https://future-x-ai-commercial.miaofuteam.workers.dev; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'; object-src 'none'">''')
+panel='''<section class="panel" id="membership">
+<h2>Commercial · 会员中心</h2><p id="member-tier">等待验证</p>
+<p class="small" id="member-status" role="status">商业版 · 本地工具免费，AI 需要服务器验证会员。</p>
+<div class="tools"><button id="member-buy">订阅 Pro</button><button id="member-restore">恢复购买</button><button id="member-refresh">刷新会员</button></div>
+<div class="tools"><button id="member-key">账户恢复密钥</button><button id="member-import">恢复账户</button></div>
+<p class="small">请保管恢复密钥。未验证的购买、退款、到期或服务离线不会解锁 AI。付费功能尚未正式开放。</p>
+</section>'''
+assert '<main>' in html and '<script src="app.js?' in html
+html=html.replace('<main>','<main>'+panel,1).replace('<script src="app.js?', '<script src="membership.js"></script>\n<script src="app.js?',1)
+(dst/'index.html').write_text(html)
+app=(root/'app.js').read_text().replace("https://future-x-ai-core.miaofuteam.workers.dev","https://future-x-ai-commercial.miaofuteam.workers.dev").replace("'5.0.0'].includes","'5.0.0','6.0.0'].includes").replace("FUTURE X AI 5.0","FUTURE X AI 6.0")
+assert "future-x-ai-core.miaofuteam.workers.dev" not in app
+(dst/'app.js').write_text(app)
+team=(root/'team.js').read_text().replace('health.version!=="5.0.0"','health.version!=="6.0.0"')
+(dst/'team.js').write_text(team)
+(dst/'workbench.js').write_bytes((root/'workbench.js').read_bytes())
+(dst/'membership.js').write_bytes((root/'commercial/web/membership.js').read_bytes())
+print("Bundled existing orb, AI features, financial workbench and membership assets")
