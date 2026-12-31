@@ -57,7 +57,7 @@ const pause=()=>new Promise(r=>setTimeout(r,150));
    if(width===412){await page.locator('#chat').scrollIntoViewIfNeeded();await pause();await page.screenshot({path:path.join(out,'FUTURE-X-Phase3-Chat.png')});}
    await page.locator('#chat .chathead button').click();
    assert.equal(await page.locator('#chat').isVisible(),false);
-   assert.equal(await page.locator('.orb-mini').isVisible(),true);
+   await page.locator('.orb-mini').waitFor({state:'visible'});
    await page.close();
   }
   console.log('Phase 3 polished preview: 320/360/412/768px, Free/Pro, simulated chat, Orb theme and release isolation passed.');

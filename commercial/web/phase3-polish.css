@@ -80,6 +80,7 @@
 .fx-stage-skin #chat #sendButton { color: #112241; background: #a1e5fc; min-height: 44px; padding: 10px 13px; }
 .fx-stage-skin .orb-mini { right: max(14px,env(safe-area-inset-right,0px)); bottom: calc(14px + env(safe-area-inset-bottom,0px)); width: 48px;height: 48px; background: linear-gradient(140deg,#385e99,#253154); border: 1px solid #88dafa; box-shadow: 0 6px 24px #438ed377; }
 .fx-stage-skin:has(#chat[style*="display: block"]) .orb-mini,.fx-stage-skin:has(#chat:focus-within) .orb-mini { visibility: hidden; }
+.fx-stage-skin:has(#chat[style*="display: none"]) .orb-mini { visibility: visible; }
 .fx-stage-skin :focus-visible { outline: 2px solid #a3ecff; outline-offset: 3px; }
 .fx-stage-skin footer { color: #9db0c5; padding-bottom: 28px; }
 @media(min-width: 620px) { .fx-stage-skin .grid { grid-template-columns: repeat(3,minmax(0,1fr)); } .fx-stage-skin .hero { padding: 24px 30px; } }

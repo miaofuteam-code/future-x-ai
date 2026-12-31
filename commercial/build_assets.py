@@ -70,6 +70,7 @@ for name in ('index.html','app.js','team.js','membership.js','privacy.html'):
         content=content.replace("d.engine!=='Cloudflare Workers AI'","(d.mode!=='staging'||d.test?.enabled!==true)")
         content=content.replace("Cloudflare Workers AI · 已收到回覆","测试后端 · 已收到回覆").replace("● AI CONNECTED","● 测试 AI 已连接")
         content=content.replace("+' · Cloudflare Workers AI'","+' · 测试后端'")
+        content=content.replace("function closeChat(){$('chat').style.display='none'}","function closeChat(){const chat=$('chat');chat.style.display='none';if(chat.contains(document.activeElement))document.activeElement.blur();document.querySelector('.fx-stage-primary')?.focus({preventScroll:true})}")
     elif name=='team.js':
         content=content.replace('● AI CONNECTED','● 测试 AI 已连接')
     elif name=='membership.js':
