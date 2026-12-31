@@ -1,0 +1,10 @@
+{
+  "name": "future-x-ai-core",
+  "main": "backend/worker.js",
+  "compatibility_date": "2026-12-31",
+  "workers_dev": true,
+  "ai": {
+    "binding": "AI"
+  },
+  "keep_vars": true
+}
