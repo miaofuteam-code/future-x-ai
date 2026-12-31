@@ -24,7 +24,7 @@ android {
  }
  buildFeatures { buildConfig true }
  buildTypes {
-  debug { applicationIdSuffix '.phase3test20270101'; versionNameSuffix '-phase3-test'; manifestPlaceholders = [appLabel: 'FUTURE X AI Phase 3 Test']; buildConfigField 'String', 'MEMBERSHIP_API', '"https://future-x-ai-commercial-test.miaofuteam.workers.dev"' }
+  debug { applicationIdSuffix '.lunarealtest20270101'; versionNameSuffix '-luna-real-test'; manifestPlaceholders = [appLabel: 'FUTURE X AI LUNA Test']; buildConfigField 'String', 'MEMBERSHIP_API', '"https://future-x-ai-commercial-test.miaofuteam.workers.dev"' }
   release { buildConfigField 'String', 'MEMBERSHIP_API', '"https://future-x-ai-commercial.miaofuteam.workers.dev"'; minifyEnabled false; if (signingFile) signingConfig signingConfigs.release }
  }
 }

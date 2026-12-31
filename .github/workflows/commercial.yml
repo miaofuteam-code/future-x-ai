@@ -26,6 +26,7 @@ on:
       - 'tests/finance-*.cjs'
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: fx-commercial-${{ github.ref }}
   cancel-in-progress: true
@@ -61,20 +62,20 @@ jobs:
       - name: Package verified build artifacts
         run: |
           mkdir -p dist
-          cp commercial/android/app/build/outputs/apk/debug/app-debug.apk dist/FUTURE-X-AI-LUNA-Edition-Test.apk
+          cp commercial/android/app/build/outputs/apk/debug/app-debug.apk dist/FUTURE-X-AI-LUNA-SideBySide-Test.apk
           cp commercial/android/app/build/outputs/bundle/release/app-release.aab dist/FUTURE-X-AI-6.0-unsigned.aab
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose dist/FUTURE-X-AI-LUNA-Edition-Test.apk
-          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging dist/FUTURE-X-AI-LUNA-Edition-Test.apk | grep -F "package: name='com.miaofuteam.futurexai.phase3test20270101'"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs dist/FUTURE-X-AI-LUNA-SideBySide-Test.apk
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging dist/FUTURE-X-AI-LUNA-SideBySide-Test.apk | grep -F "package: name='com.miaofuteam.futurexai.lunarealtest20270101'"
           unzip -tq dist/FUTURE-X-AI-6.0-unsigned.aab
-          unzip -p dist/FUTURE-X-AI-LUNA-Edition-Test.apk assets/membership.js | grep -F 'future-x-ai-commercial-test.miaofuteam.workers.dev'
+          unzip -p dist/FUTURE-X-AI-LUNA-SideBySide-Test.apk assets/membership.js | grep -F 'future-x-ai-commercial-test.miaofuteam.workers.dev'
           unzip -p dist/FUTURE-X-AI-6.0-unsigned.aab base/assets/membership.js | grep -F 'future-x-ai-commercial.miaofuteam.workers.dev'
           if unzip -p dist/FUTURE-X-AI-6.0-unsigned.aab base/assets/membership.js | grep -Fq 'future-x-ai-commercial-test'; then exit 1; fi
           unzip -l dist/FUTURE-X-AI-6.0-unsigned.aab | grep -F base/assets/membership.js
           unzip -l dist/FUTURE-X-AI-6.0-unsigned.aab | grep -F base/assets/finance-dual.html
           unzip -l dist/FUTURE-X-AI-6.0-unsigned.aab | grep -F base/assets/privacy.html
-          unzip -l dist/FUTURE-X-AI-LUNA-Edition-Test.apk | grep -F assets/luna-portrait.svg
-          unzip -l dist/FUTURE-X-AI-LUNA-Edition-Test.apk | grep -F assets/luna-hologram.svg
-          unzip -l dist/FUTURE-X-AI-LUNA-Edition-Test.apk | grep -F assets/luna-realistic.webp
+          unzip -l dist/FUTURE-X-AI-LUNA-SideBySide-Test.apk | grep -F assets/luna-portrait.svg
+          unzip -l dist/FUTURE-X-AI-LUNA-SideBySide-Test.apk | grep -F assets/luna-hologram.svg
+          unzip -l dist/FUTURE-X-AI-LUNA-SideBySide-Test.apk | grep -F assets/luna-realistic.webp
           if unzip -l dist/FUTURE-X-AI-6.0-unsigned.aab | grep -Eq 'assets/luna-(portrait.svg|realistic.webp|hologram.svg)'; then exit 1; fi
           (cd dist && sha256sum *.apk *.aab > SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4
@@ -119,6 +120,17 @@ jobs:
         with:
           name: FUTURE-X-6.0-Preview-and-Unsigned-AAB
           path: dist
+      # The previous signed test artifact expires after seven days. If available,
+      # install it first and prove the new debug package coexists without uninstalling it.
+      - name: Download previous Phase 3 debug APK for coexistence test
+        if: github.ref == 'refs/heads/play-release-prep-20270101'
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: FUTURE-X-6.0-Preview-and-Unsigned-AAB
+          run-id: 53043046975
+          github-token: ${{ github.token }}
+          path: legacy
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -144,15 +156,18 @@ jobs:
             adb shell input keyevent 82
             sleep 3
             adb logcat -c
-            adb install dist/FUTURE-X-AI-LUNA-Edition-Test.apk
-            adb shell am start -W -n com.miaofuteam.futurexai.phase3test20270101/com.miaofuteam.futurexai.MainActivity
-            adb shell pidof com.miaofuteam.futurexai.phase3test20270101
+            bash -c 'if [ -f legacy/FUTURE-X-AI-LUNA-Edition-Test.apk ]; then adb install legacy/FUTURE-X-AI-LUNA-Edition-Test.apk && adb shell pm path com.miaofuteam.futurexai.phase3test20270101 | grep -F package:; else echo "Legacy artifact unavailable: fresh install only"; fi'
+            adb install dist/FUTURE-X-AI-LUNA-SideBySide-Test.apk
+            adb shell pm path com.miaofuteam.futurexai.lunarealtest20270101
+            bash -c 'if [ -f legacy/FUTURE-X-AI-LUNA-Edition-Test.apk ]; then adb shell pm path com.miaofuteam.futurexai.phase3test20270101 | grep -F package:; fi'
+            adb shell am start -W -n com.miaofuteam.futurexai.lunarealtest20270101/com.miaofuteam.futurexai.MainActivity
+            adb shell pidof com.miaofuteam.futurexai.lunarealtest20270101
             # Home is the new default. Verify actual UI, then tap the account tab to confirm membership.
-            bash -c 'for i in 1 2 3 4 5 6; do sleep 4; adb shell uiautomator dump /sdcard/fx6.xml || true; adb shell cat /sdcard/fx6.xml > ui.xml || true; if grep -Fq "Luna" ui.xml && grep -Fq "开始对话" ui.xml && grep -Fq "查看所有工具" ui.xml && grep -Fq "com.miaofuteam.futurexai.phase3test20270101" ui.xml; then echo "Packaged home UI visible"; exit 0; fi; done; cat ui.xml; adb logcat -d -s AndroidRuntime ActivityManager chromium | tail -n 150; exit 1'
+            bash -c 'for i in 1 2 3 4 5 6; do sleep 4; adb shell uiautomator dump /sdcard/fx6.xml || true; adb shell cat /sdcard/fx6.xml > ui.xml || true; if grep -Fq "Luna" ui.xml && grep -Fq "开始对话" ui.xml && grep -Fq "查看所有工具" ui.xml && grep -Fq "com.miaofuteam.futurexai.lunarealtest20270101" ui.xml; then echo "Packaged home UI visible"; exit 0; fi; done; cat ui.xml; adb logcat -d -s AndroidRuntime ActivityManager chromium | tail -n 150; exit 1'
             adb exec-out screencap -p > commercial-phone-preview.png
             test -s commercial-phone-preview.png
-            python3 -c 'import re,subprocess,xml.etree.ElementTree as E; nodes=E.parse("ui.xml").iter("node"); n=next(n for n in nodes if n.get("text")=="我的" and n.get("package")=="com.miaofuteam.futurexai.phase3test20270101" and n.get("clickable")=="true"); x1,y1,x2,y2=map(int,re.findall(r"\d+",n.get("bounds"))); subprocess.run(["adb","shell","input","tap",str((x1+x2)//2),str((y1+y2)//2)],check=True)'
-            bash -c 'for i in 1 2 3 4 5 6; do sleep 3; adb shell uiautomator dump /sdcard/fx6.xml || true; adb shell cat /sdcard/fx6.xml > ui.xml || true; if grep -Fq "会员状态" ui.xml && grep -Fq "刷新会员" ui.xml && grep -Fq "com.miaofuteam.futurexai.phase3test20270101" ui.xml; then echo "Packaged account membership UI visible"; exit 0; fi; done; cat ui.xml; adb logcat -d -s AndroidRuntime ActivityManager chromium | tail -n 150; exit 1'
+            python3 -c 'import re,subprocess,xml.etree.ElementTree as E; nodes=E.parse("ui.xml").iter("node"); n=next(n for n in nodes if n.get("text")=="我的" and n.get("package")=="com.miaofuteam.futurexai.lunarealtest20270101" and n.get("clickable")=="true"); x1,y1,x2,y2=map(int,re.findall(r"\d+",n.get("bounds"))); subprocess.run(["adb","shell","input","tap",str((x1+x2)//2),str((y1+y2)//2)],check=True)'
+            bash -c 'for i in 1 2 3 4 5 6; do sleep 3; adb shell uiautomator dump /sdcard/fx6.xml || true; adb shell cat /sdcard/fx6.xml > ui.xml || true; if grep -Fq "会员状态" ui.xml && grep -Fq "刷新会员" ui.xml && grep -Fq "com.miaofuteam.futurexai.lunarealtest20270101" ui.xml; then echo "Packaged account membership UI visible"; exit 0; fi; done; cat ui.xml; adb logcat -d -s AndroidRuntime ActivityManager chromium | tail -n 150; exit 1'
             adb exec-out screencap -p > commercial-account-preview.png
             test -s commercial-account-preview.png
       - uses: actions/upload-artifact@v4
