@@ -10,53 +10,78 @@
 *{box-sizing:border-box}
 body{
  margin:0;background:#07111f;color:white;
- font-family:Arial,sans-serif;
- min-height:100vh;
+ font-family:Arial,sans-serif;min-height:100vh
 }
 header{
- padding:22px;display:flex;
- justify-content:space-between;
- border-bottom:1px solid #17415b;
+ padding:20px;display:flex;justify-content:space-between;
+ border-bottom:1px solid #17415b
 }
-.logo{color:#53e8ff;font-size:23px;
- font-weight:bold;letter-spacing:3px}
+.logo{color:#53e8ff;font-size:23px;font-weight:bold;letter-spacing:3px}
 .status{color:#55e8a5;font-size:12px}
-main{max-width:850px;margin:auto;padding:22px}
-.hero{text-align:center;padding:35px 0}
-.hero h1{font-size:34px;letter-spacing:3px}
+main{max-width:850px;margin:auto;padding:20px}
+.hero{text-align:center;padding:28px 0}
+.hero h1{font-size:32px;letter-spacing:3px}
 .hero p{color:#91aabd}
 .orb{
- width:135px;height:135px;border-radius:50%;
- margin:30px auto;
- display:grid;place-items:center;font-size:40px;
+ width:150px;height:150px;border-radius:50%;
+ margin:35px auto;display:grid;place-items:center;
+ font-size:42px;cursor:pointer;
  background:radial-gradient(circle at 35% 30%,
- #dfffff,#24c5e9 25%,#07518b 65%,#07111f);
+ #eaffff,#24c5e9 25%,#07518b 65%,#07111f);
  box-shadow:0 0 35px #13c8ff,0 0 90px #0876bd;
  animation:float 3s ease-in-out infinite;
 }
-@keyframes float{50%{transform:translateY(-12px)}}
+@keyframes float{
+ 50%{transform:translateY(-12px);box-shadow:0 0 55px #13c8ff,0 0 110px #0876bd}
+}
+.orb:active{transform:scale(.95)}
 h2{color:#a9ddeb;font-size:18px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .card{
  background:#102a40;border:1px solid #1d5069;
- border-radius:15px;padding:20px 12px;
- color:white;text-align:left;cursor:pointer;
+ border-radius:15px;padding:17px 12px;
+ color:white;text-align:left;cursor:pointer
 }
 .card:active{background:#17415b}
-.emoji{font-size:26px}
+.emoji{font-size:25px}
 .card h3{font-size:15px}
 .card p{font-size:11px;color:#91aabd}
 .panel{
- margin-top:25px;padding:20px;
- background:#102238;border:1px solid #23617a;
- border-radius:15px;
+ margin-top:22px;padding:20px;background:#102238;
+ border:1px solid #23617a;border-radius:15px
 }
 .panel h3{color:#55e8ff}
-footer{text-align:center;padding:30px;
- color:#637e91;font-size:11px}
-@media(min-width:600px){
- .grid{grid-template-columns:repeat(3,1fr)}
+#chat{
+ display:none;margin-top:20px;
+ background:#0b1b2b;border:1px solid #23617a;
+ border-radius:17px;padding:15px
 }
+.chathead{display:flex;justify-content:space-between;align-items:center}
+.chathead h2{margin:5px 0;color:#55e8ff}
+.messages{
+ height:260px;overflow-y:auto;padding:10px 0;
+ display:flex;flex-direction:column;gap:12px
+}
+.msg{
+ padding:11px 13px;border-radius:13px;
+ max-width:90%;font-size:14px;line-height:1.5;
+ overflow-wrap:anywhere
+}
+.bot{background:#15364c;align-self:flex-start}
+.user{background:#075d83;align-self:flex-end}
+.chatinput{display:flex;gap:8px}
+.chatinput input{
+ flex:1;min-width:0;background:#07111f;color:white;
+ border:1px solid #28617a;border-radius:10px;
+ padding:12px;font-size:14px
+}
+button.send{
+ background:#078cb9;color:white;border:0;
+ padding:12px 16px;border-radius:10px;font-weight:bold
+}
+.small{color:#7895a8;font-size:11px}
+footer{text-align:center;padding:30px;color:#637e91;font-size:11px}
+@media(min-width:600px){.grid{grid-template-columns:repeat(3,1fr)}}
 </style>
 </head>
 <body>
@@ -64,57 +89,104 @@ footer{text-align:center;padding:30px;
  <div class="logo">FUTURE X</div>
  <div class="status">● SYSTEM ONLINE</div>
 </header>
+
 <main>
- <section class="hero">
-  <p>WELCOME TO THE FUTURE</p>
-  <h1>FUTURE X AI</h1>
-  <p>未来科技 · 智能工作 · 无限可能</p>
-  <div class="orb">✦</div>
-  <p>YOUR INTELLIGENCE. YOUR FUTURE.</p>
- </section>
- <h2>✦ AI 智能中心</h2>
- <section class="grid">
-  <button class="card" onclick="openModule('AI 助手','智能对话功能即将接入')">
-   <div class="emoji">🤖</div>
-   <h3>AI 助手</h3><p>智能对话与问题解答</p>
-  </button>
-  <button class="card" onclick="openModule('AI 翻译','多语言翻译功能即将接入')">
-   <div class="emoji">🌐</div>
-   <h3>AI 翻译</h3><p>多语言即时翻译</p>
-  </button>
-  <button class="card" onclick="openModule('AI 财务','Excel 财务分析即将接入')">
-   <div class="emoji">📊</div>
-   <h3>AI 财务</h3><p>交易记录与数据分析</p>
-  </button>
-  <button class="card" onclick="openModule('AI 创作','创意工具即将接入')">
-   <div class="emoji">🎨</div>
-   <h3>AI 创作</h3><p>文案与创意设计</p>
-  </button>
-  <button class="card" onclick="openModule('AI 商业','商业助手即将接入')">
-   <div class="emoji">💼</div>
-   <h3>AI 商业</h3><p>商业文案与客服工具</p>
-  </button>
-  <button class="card" onclick="openModule('AI Orb','悬浮助手即将接入')">
-   <div class="emoji">🔮</div>
-   <h3>AI Orb</h3><p>未来智能悬浮助手</p>
-  </button>
- </section>
- <section class="panel" id="panel">
-  <h3>FUTURE X SYSTEM</h3>
-  <p>欢迎来到你的未来智能平台。</p>
-  <p>请选择一个功能开始探索。</p>
- </section>
+<section class="hero">
+ <p>WELCOME TO THE FUTURE</p>
+ <h1>FUTURE X AI</h1>
+ <p>未来科技 · 智能工作 · 无限可能</p>
+ <div class="orb" onclick="showChat()">✦</div>
+ <p>点击 AI 球，开始智能对话</p>
+ <p>YOUR INTELLIGENCE. YOUR FUTURE.</p>
+</section>
+
+<h2>✦ AI 智能中心</h2>
+<section class="grid">
+<button class="card" onclick="showChat()">
+ <div class="emoji">🤖</div>
+ <h3>AI 助手</h3><p>点击进入智能对话</p>
+</button>
+<button class="card" onclick="moduleInfo('AI 翻译','多语言翻译功能即将接入')">
+ <div class="emoji">🌐</div>
+ <h3>AI 翻译</h3><p>多语言即时翻译</p>
+</button>
+<button class="card" onclick="moduleInfo('AI 财务','Excel 财务分析即将接入')">
+ <div class="emoji">📊</div>
+ <h3>AI 财务</h3><p>交易记录与数据分析</p>
+</button>
+<button class="card" onclick="moduleInfo('AI 创作','创意工具即将接入')">
+ <div class="emoji">🎨</div>
+ <h3>AI 创作</h3><p>文案与创意设计</p>
+</button>
+<button class="card" onclick="moduleInfo('AI 商业','商业助手即将接入')">
+ <div class="emoji">💼</div>
+ <h3>AI 商业</h3><p>商业文案与客服工具</p>
+</button>
+<button class="card" onclick="showChat()">
+ <div class="emoji">🔮</div>
+ <h3>AI Orb</h3><p>未来智能助手</p>
+</button>
+</section>
+
+<section id="panel" class="panel">
+ <h3>FUTURE X SYSTEM</h3>
+ <p>欢迎来到你的未来智能平台。</p>
+</section>
+
+<section id="chat">
+ <div class="chathead">
+  <h2>✦ FUTURE X AI</h2>
+  <button class="send" onclick="closeChat()">关闭</button>
+ </div>
+ <p class="small">AI ORB · CHAT INTERFACE</p>
+ <div id="messages" class="messages">
+  <div class="msg bot">你好！我是 FUTURE X AI 助手。很高兴与你见面！</div>
+  <div class="msg bot">目前处于界面测试阶段，真正的 AI 引擎正在准备接入。</div>
+ </div>
+ <div class="chatinput">
+  <input id="question" placeholder="输入你的问题..." onkeydown="if(event.key==='Enter')sendMessage()">
+  <button class="send" onclick="sendMessage()">发送</button>
+ </div>
+ <p class="small">当前为本地界面测试，并非真实 AI 回答。</p>
+</section>
 </main>
+
 <footer>FUTURE X © 2026 · BUILD YOUR FUTURE</footer>
+
 <script>
-function openModule(name,description){
- const panel=document.getElementById("panel");
- panel.innerHTML="";
- const title=document.createElement("h3");
+function showChat(){
+ document.getElementById('chat').style.display='block';
+ document.getElementById('chat').scrollIntoView({behavior:'smooth'});
+ document.getElementById('question').focus();
+}
+function closeChat(){
+ document.getElementById('chat').style.display='none';
+}
+function sendMessage(){
+ const input=document.getElementById('question');
+ const value=input.value.trim();
+ if(!value)return;
+ const area=document.getElementById('messages');
+ const user=document.createElement('div');
+ user.className='msg user';
+ user.textContent=value;
+ area.appendChild(user);
+ input.value='';
+ const reply=document.createElement('div');
+ reply.className='msg bot';
+ reply.textContent='收到你的消息！FUTURE X AI 核心尚未接通。下一阶段将接入真正的 AI 模型。';
+ area.appendChild(reply);
+ area.scrollTop=area.scrollHeight;
+}
+function moduleInfo(name,description){
+ const panel=document.getElementById('panel');
+ panel.innerHTML='';
+ const title=document.createElement('h3');
  title.textContent=name;
- const detail=document.createElement("p");
+ const detail=document.createElement('p');
  detail.textContent=description;
  panel.append(title,detail);
+ panel.scrollIntoView({behavior:'smooth'});
 }
 </script>
 </body>
