@@ -12,6 +12,7 @@ export function buildWorker({lookup=googleSubscription,ack=acknowledge,delegate=
  if(origin&&origin!==ORIGIN)return json({error:"Origin not allowed"},403);
  if(request.method==="OPTIONS")return new Response(null,{status:204,headers});
  if(path==="/"&&request.method==="GET")return json({name:"FUTURE X AI Commercial",version:"6.0.0",status:env.AI?"online":"binding_missing",engine:"Cloudflare Workers AI",team:{enabled:!!env.TEAM_LIMIT},billing:{enabled:configured(env),product:PRODUCT}},env.AI?200:503);
+ if(path==="/membership/capabilities"&&request.method==="GET")return json({free:{publicPreview:true},pro:{purchaseConfigured:configured(env),requiresVerifiedSubscription:true},business:{enabled:false},authorization:"server-side",purchaseEnabled:false});
  if(!["/membership/status","/membership/verify"].includes(path)&&!aiPaths.has(path))return json({error:"Not found"},404);
  if((path==="/membership/status"&&request.method!=="GET")||(path!=="/membership/status"&&request.method!=="POST"))return json({error:"Method not allowed"},405);
  if(!configured(env))return disabled();
