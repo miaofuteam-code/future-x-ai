@@ -1,8 +1,15 @@
 from pathlib import Path
+import re
 root=Path(__file__).resolve().parent.parent
 dst=root/'commercial/android/app/src/main/assets'
 dst.mkdir(parents=True,exist_ok=True)
 html=(root/'index.html').read_text()
+# Website-only analytics must not appear in the packaged offline WebView.
+html=re.sub(r'<!-- FX_WEB_ANALYTICS_START -->.*?<!-- FX_WEB_ANALYTICS_END -->', '', html, flags=re.S)
+assert 'analytics-config.js' not in html and './analytics.js' not in html
+# Keep the commercial product label independent of the daily-use website version.
+html=re.sub(r'<title>FUTURE X AI [^<]+</title>', '<title>FUTURE X AI 6.0 Commercial</title>', html, count=1)
+html=re.sub(r'<span class="version">[^<]+</span>', '<span class="version">6.0 Commercial</span>', html, count=1)
 html=html.replace('FUTURE X AI 7.0','FUTURE X AI 6.0 Commercial').replace('<span class="version">7.0</span>','<span class="version">6.0 Commercial</span>').replace('FUTURE X AI 5.0','FUTURE X AI 6.0').replace('<!-- Commercial -->','')
 html=html.replace('<meta charset="UTF-8">','''<meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src https://future-x-ai-commercial.miaofuteam.workers.dev; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'; object-src 'none'">''')
