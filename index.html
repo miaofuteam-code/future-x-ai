@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#07111f">
-<title>FUTURE X AI 8.5</title>
+<title>FUTURE X AI 8.6</title>
 <style>
 *{box-sizing:border-box}
 body{
@@ -100,7 +100,7 @@ footer{text-align:center;padding:30px;color:#637e91;font-size:11px}
 <main>
 <section class="hero">
  <p>WELCOME TO THE FUTURE</p>
- <h1>FUTURE X AI <span class="version">8.5</span></h1>
+ <h1>FUTURE X AI <span class="version">8.6</span></h1>
  <p>未来科技 · 智能工作 · 无限可能</p>
  <button class="orb" onclick="showChat()" aria-label="打开 AI 球">✦</button>
  <p>点击 AI 球，开始智能对话</p>
@@ -145,6 +145,7 @@ footer{text-align:center;padding:30px;color:#637e91;font-size:11px}
 <section class="fx7-entry"><h2>✦ AUTOMATION PRO 8.3</h2><p>本地工作流程 · 手动启动 · 无后台执行</p><label for="autoTemplate">工作模板</label><select id="autoTemplate"><option value="finance">每日财务对账</option><option value="merchant">商户运营检查</option><option value="daily">每日工作计划</option></select><div class="tools"><button id="autoStart">创建今日流程</button><button id="autoReport">生成工作报告</button><button id="autoReset">清除今日流程</button></div><progress id="autoProgress" max="1" value="0" style="width:100%"></progress><p id="autoStatus" role="status"></p><div id="autoList"></div><pre id="autoOutput" class="report" hidden></pre></section>
 <section class="fx7-entry"><h2>✦ LIVE INTELLIGENCE 8.4</h2><p>外部搜索入口 · 来源记录 · AI 研究辅助（非自动联网 AI）</p><label for="liveQuery">研究主题</label><input id="liveQuery" maxlength="300" style="width:100%;padding:10px" placeholder="输入公开资料搜索关键词"><div class="tools"><button id="liveGoogle">Google 搜索</button><button id="liveBing">Bing 搜索</button></div><label for="liveSources">公开资料摘录及来源网址</label><textarea id="liveSources" maxlength="1400" rows="6" style="width:100%;padding:10px" placeholder="手动粘贴公开资料及来源链接"></textarea><div class="tools"><button id="liveAnalyze">准备 AI 研究请求</button><button id="liveExport">整理研究报告</button></div><p id="liveStatus" class="small" role="status">搜索由外部网站执行；本系统不自动读取网页或验证来源。请勿提交敏感信息。</p></section>
 <section class="fx7-entry"><h2>✦ MEMORY NEXUS 8.5</h2><p>本地任务备份 · 跨设备手动迁移 · 不包含聊天或账号凭据</p><div class="tools"><button id="nexusExport">导出任务备份</button></div><label for="nexusFile">选择 JSON 备份文件</label><input id="nexusFile" type="file" accept=".json,application/json"><div class="tools"><button id="nexusImport">检查并恢复任务</button></div><p id="nexusStatus" class="small" role="status">备份未加密，请妥善保管。恢复后将重新载入页面。</p></section>
+<section class="fx7-entry"><h2>✦ AI DEVELOPER PRO 8.6</h2><p>代码辅助 · 错误分析 · 测试建议 · 不执行用户代码</p><label for="devMode">开发任务</label><select id="devMode"><option value="write">编写代码</option><option value="debug">分析错误</option><option value="explain">解释代码</option><option value="test">设计测试</option><option value="review">安全与质量审查</option></select><label for="devLang">编程语言</label><select id="devLang"><option>JavaScript</option><option>Python</option><option>HTML / CSS</option><option>Java / Kotlin</option><option>SQL</option><option>Other</option></select><label for="devText">任务说明或代码片段</label><textarea id="devText" rows="8" maxlength="1600" style="width:100%;padding:10px" placeholder="请勿粘贴 API Key、密码、客户资料或其他秘密"></textarea><div class="tools"><button id="devPrepare">准备 AI 编程请求</button><button id="devSave">导出代码草稿</button></div><p id="devStatus" role="status" class="small">AI 输出需要人工审核和测试，不会自动执行或修改 GitHub。</p></section>
 <section id="panel" class="panel">
  <h3>FUTURE X SYSTEM</h3>
  <p>选择智能工具，或点击 AI 球开始对话。财务数据默认仅在设备内处理。</p>
@@ -254,6 +255,16 @@ const status=t=>{el('nexusStatus').textContent=t};
 function validate(list){if(!Array.isArray(list)||list.length>100)throw Error('任务列表格式或数量不正确');return list.map(t=>{if(!t||typeof t.text!=='string'||!t.text.trim()||t.text.length>160||typeof t.done!=='boolean')throw Error('存在无效任务');return {text:t.text,done:t.done}});}
 el('nexusExport').onclick=()=>{try{const data=validate(tasks);if(!confirm('导出未加密的任务备份？请确认不包含敏感资料。'))return;const url=URL.createObjectURL(new Blob([JSON.stringify({format:'futurex-tasks-v1',tasks:data},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='futurex-tasks-backup.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);status('已请求下载 '+data.length+' 项任务，请检查下载记录。')}catch(e){status('备份失败：'+e.message)}};
 el('nexusImport').onclick=async()=>{try{const f=el('nexusFile').files[0];if(!f||f.size>262144)throw Error('请选择 256 KB 以下的 JSON 文件');const data=JSON.parse(await f.text());if(!data||data.format!=='futurex-tasks-v1')throw Error('不支持的备份格式');const list=validate(data.tasks);if(!confirm('恢复 '+list.length+' 项任务，将替换现有 '+tasks.length+' 项任务并刷新页面。未保存草稿可能丢失，是否继续？'))return;if(!saveLocal('fx3-tasks',list))throw Error('设备存储失败，未恢复');location.reload()}catch(e){status('恢复失败：'+e.message)}};
+})();
+</script>
+<script>
+(function(){
+'use strict';
+const el=id=>document.getElementById(id);
+const status=t=>{el('devStatus').textContent=t};
+const prompts={write:'编写符合要求的代码，并说明依赖、使用方法和限制。',debug:'分析可能原因，提供最小修复及复现测试，不要编造运行结果。',explain:'解释代码行为、输入输出及边界条件。',test:'设计正常、异常及边界测试，区分建议与实际运行结果。',review:'审查安全性、正确性及可维护性，按严重程度列出问题。'};
+el('devPrepare').onclick=()=>{const t=el('devText').value.trim(),mode=el('devMode').value;if(!t||!Object.hasOwn(prompts,mode))return status('请输入有效任务');const q='你是软件开发辅助助手。'+prompts[mode]+' 不要声称已运行代码或访问外部系统。\n语言：'+el('devLang').value+'\n用户提供的内容：\n'+t;if(q.length>2000)return status('内容过长，请缩短');if(!confirm('请确认内容不包含密钥、密码或敏感资料。继续准备草稿？'))return;if(el('question').value.trim()&&!confirm('替换当前未发送的聊天草稿？'))return;showChat('general');el('question').value=q;status('草稿已准备，请检查后手动发送；发送消耗现有 AI 额度。');};
+el('devSave').onclick=()=>{const t=el('devText').value;if(!t.trim())return status('请输入草稿');const url=URL.createObjectURL(new Blob([t],{type:'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='futurex-code-draft.txt';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);status('已请求下载 TXT 草稿，请检查设备下载记录。');};
 })();
 </script>
 </body>
