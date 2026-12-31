@@ -15,6 +15,10 @@ on:
       - 'app.js'
       - 'team.js'
       - 'workbench.js'
+      - 'core7.js'
+      - 'studio7.js'
+      - 'studio7.css'
+      - 'tests/core7.test.mjs'
       - 'backend/**'
 permissions:
   contents: read
@@ -31,7 +35,7 @@ jobs:
         with:
           node-version: '24'
       - name: Offline backend tests
-        run: node --test commercial/backend/entitlement.test.mjs tests/team.test.mjs
+        run: node --test commercial/backend/entitlement.test.mjs tests/team.test.mjs tests/core7.test.mjs
       - name: Generate packaged web assets and validate scripts
         run: |
           python3 commercial/build_assets.py
