@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#07111f">
-<title>FUTURE X AI 8.8</title>
+<title>FUTURE X AI 8.9</title>
 <style>
 *{box-sizing:border-box}
 body{
@@ -113,7 +113,7 @@ footer{text-align:center;padding:30px;color:#637e91;font-size:11px}
 <main>
 <section class="hero">
  <p>WELCOME TO THE FUTURE</p>
- <h1>FUTURE X AI <span class="version">8.8</span></h1>
+ <h1>FUTURE X AI <span class="version">8.9</span></h1>
  <p>未来科技 · 智能工作 · 无限可能</p>
  <button class="orb" onclick="showChat()" aria-label="打开 AI 球">✦</button>
  <p>点击 AI 球，开始智能对话</p><div class="orb-controls"><label for="orbTheme">AI 球主题</label><select id="orbTheme"><option value="blue">Quantum Blue</option><option value="violet">Nebula Purple</option><option value="emerald">Emerald Core</option><option value="gold">Solar Gold</option></select><label><input id="orbMotion" type="checkbox" checked> 动态光环</label></div><p id="orbPreferenceStatus" class="small" role="status"></p>
@@ -160,6 +160,7 @@ footer{text-align:center;padding:30px;color:#637e91;font-size:11px}
 <section class="fx7-entry"><h2>✦ MEMORY NEXUS 8.5</h2><p>本地任务备份 · 跨设备手动迁移 · 不包含聊天或账号凭据</p><div class="tools"><button id="nexusExport">导出任务备份</button></div><label for="nexusFile">选择 JSON 备份文件</label><input id="nexusFile" type="file" accept=".json,application/json"><div class="tools"><button id="nexusImport">检查并恢复任务</button></div><p id="nexusStatus" class="small" role="status">备份未加密，请妥善保管。恢复后将重新载入页面。</p></section>
 <section class="fx7-entry"><h2>✦ AI DEVELOPER PRO 8.6</h2><p>代码辅助 · 错误分析 · 测试建议 · 不执行用户代码</p><label for="devMode">开发任务</label><select id="devMode"><option value="write">编写代码</option><option value="debug">分析错误</option><option value="explain">解释代码</option><option value="test">设计测试</option><option value="review">安全与质量审查</option></select><label for="devLang">编程语言</label><select id="devLang"><option>JavaScript</option><option>Python</option><option>HTML / CSS</option><option>Java / Kotlin</option><option>SQL</option><option>Other</option></select><label for="devText">任务说明或代码片段</label><textarea id="devText" rows="8" maxlength="1600" style="width:100%;padding:10px" placeholder="请勿粘贴 API Key、密码、客户资料或其他秘密"></textarea><div class="tools"><button id="devPrepare">准备 AI 编程请求</button><button id="devSave">导出代码草稿</button></div><p id="devStatus" role="status" class="small">AI 输出需要人工审核和测试，不会自动执行或修改 GitHub。</p></section>
 <section class="fx7-entry"><h2>✦ SECURITY PRO 8.7</h2><p>本地敏感资料检查 · 隐私状态 · 数据清理</p><label for="secText">检查准备发送的文字（仅本机检查）</label><textarea id="secText" maxlength="20000" rows="5" style="width:100%;padding:10px" autocomplete="off" placeholder="建议使用模拟数据，不要输入真实密码"></textarea><div class="tools"><button id="secScan">检查敏感资料</button><button id="secClear">清空检查内容</button><button id="secPrivacy">查看隐私状态</button><button id="secErase">删除本地聊天记忆</button></div><pre id="secResult" class="report" role="status">等待检查。规则检测可能漏报或误报，不代表安全认证。</pre></section>
+<section class="fx7-entry"><h2>✦ COMMERCIAL PRO 8.9</h2><p>商业定价模拟器 · 非真实支付 · 不授予会员权限</p><label for="bizPrice">每月会员价格 (MYR)</label><input id="bizPrice" type="number" min="0" max="10000" step="0.01" value="19.90"><label for="bizCount">预计付费会员数量</label><input id="bizCount" type="number" min="0" max="1000000" step="1" value="100"><label for="bizFee">假设平台费率 (%)</label><input id="bizFee" type="number" min="0" max="100" step="0.1" value="15"><label for="bizCost">预计每月其他成本 (MYR)</label><input id="bizCost" type="number" min="0" max="100000000" step="0.01" value="0"><div class="tools"><button id="bizCalc">计算收入预测</button></div><pre id="bizResult" class="report" role="status">等待计算。费率仅为假设，实际费用、税费和退款需另行核实。</pre><p>正式付费上线前：配置 Google Play 商品、服务端购买验证、会员权限及退款撤销处理、隐私政策和测试。此模块不会收款或保存客户资料。</p></section>
 <section id="panel" class="panel">
  <h3>FUTURE X SYSTEM</h3>
  <p>选择智能工具，或点击 AI 球开始对话。财务数据默认仅在设备内处理。</p>
@@ -300,5 +301,6 @@ el('secErase').onclick=()=>{if(sending)return result('请等待当前 AI 请求�
 })();
 </script>
 <script>(function(){const hero=document.querySelector('.hero'),theme=document.getElementById('orbTheme'),motion=document.getElementById('orbMotion'),status=document.getElementById('orbPreferenceStatus');const allowed=['blue','violet','emerald','gold'];try{const p=JSON.parse(localStorage.getItem('fx88-orb')||'{}');if(p&&allowed.includes(p.theme))theme.value=p.theme;if(p&&typeof p.motion==='boolean')motion.checked=p.motion}catch(e){}function apply(save){hero.dataset.orb=theme.value;hero.dataset.motion=motion.checked?'on':'off';if(save){try{localStorage.setItem('fx88-orb',JSON.stringify({theme:theme.value,motion:motion.checked}));status.textContent='外观偏好已保存在本机。'}catch(e){status.textContent='外观已更新，但本机保存失败。'}}}theme.addEventListener('change',()=>apply(true));motion.addEventListener('change',()=>apply(true));apply(false)})();</script>
+<script>(function(){const el=id=>document.getElementById(id);el('bizCalc').onclick=()=>{const ids=['bizPrice','bizCount','bizFee','bizCost'];if(ids.some(id=>!el(id).value.trim()||!el(id).checkValidity())){el('bizResult').textContent='请输入有效范围内的数值。';return}const [price,count,fee,cost]=ids.map(id=>Number(el(id).value));const gross=Math.round(price*100)*count;const commission=Math.round(gross*fee/100);const net=gross-commission-Math.round(cost*100);const fmt=n=>'RM '+(n/100).toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2});el('bizResult').textContent=['模拟月度总收入：'+fmt(gross),'假设平台费用：'+fmt(commission),'预计其他成本：'+fmt(Math.round(cost*100)),'模拟月度余额：'+fmt(net),'未计入税费、退款或未填写的成本；不是实际收入。'].join('\n');};})();</script>
 </body>
 </html>
