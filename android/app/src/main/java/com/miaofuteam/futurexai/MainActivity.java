@@ -51,6 +51,8 @@ public final class MainActivity extends Activity {
     private boolean voicePending;
     private TextToSpeech tts;
     private boolean ttsReady;
+    private final android.os.Handler loadHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable loadTimeout = () -> { if (web != null && !isFinishing() && !isDestroyed()) { web.stopLoading(); showError(); } };
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -128,10 +130,13 @@ public final class MainActivity extends Activity {
         errorPanel.setVisibility(View.GONE);
         web.setVisibility(View.VISIBLE);
         progress.setVisibility(View.VISIBLE);
+        loadHandler.removeCallbacks(loadTimeout);
+        loadHandler.postDelayed(loadTimeout, 30000);
         web.loadUrl(NavigationPolicy.HOME);
     }
 
     private void showError() {
+        loadHandler.removeCallbacks(loadTimeout);
         progress.setVisibility(View.GONE);
         errorPanel.setVisibility(View.VISIBLE);
         errorPanel.bringToFront();
@@ -165,9 +170,12 @@ public final class MainActivity extends Activity {
                     showError();
                     return;
                 }
+                loadHandler.removeCallbacks(loadTimeout);
+                loadHandler.postDelayed(loadTimeout, 30000);
                 progress.setVisibility(View.VISIBLE);
             }
             @Override public void onPageFinished(WebView view, String url) {
+                loadHandler.removeCallbacks(loadTimeout);
                 progress.setVisibility(View.GONE);
             }
             @Override public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError err) {
@@ -319,6 +327,7 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        loadHandler.removeCallbacks(loadTimeout);
         if (pendingFile != null) { pendingFile.onReceiveValue(null); pendingFile=null; }
         pendingExport=null;
         if (tts != null) { tts.stop(); tts.shutdown(); }
