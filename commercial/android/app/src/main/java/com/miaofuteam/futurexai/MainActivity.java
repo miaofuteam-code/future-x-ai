@@ -85,7 +85,7 @@ public final class MainActivity extends Activity {
         configureWebView();
         tts = new TextToSpeech(this, status -> {
             ttsReady = status == TextToSpeech.SUCCESS;
-            if (BuildConfig.DEBUG && ttsReady && tts != null) {
+            if (BuildConfig.PILOT_FEATURES && ttsReady && tts != null) {
                 tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
                     @Override public void onStart(String id) { speechEvent(id,"speaking",""); }
                     @Override public void onDone(String id) { speechEvent(id,"idle",""); }
@@ -227,7 +227,7 @@ public final class MainActivity extends Activity {
                 case "save": if (NavigationPolicy.HOME.equals(web.getUrl())) saveReport(data); break;
                 case "voice": voiceInput(data.optString("lang","zh-CN")); break;
                 case "speak": speak(data.optString("text"),data.optString("lang","zh-CN")); break;
-                case "stopSpeech": if(BuildConfig.DEBUG && NavigationPolicy.HOME.equals(web.getUrl())) stopSpeech(); break;
+                case "stopSpeech": if(BuildConfig.PILOT_FEATURES && NavigationPolicy.HOME.equals(web.getUrl())) stopSpeech(); break;
                 default: break;
             }
         } catch (Exception e) { toast("请求格式无效 / Invalid request"); }
@@ -301,18 +301,18 @@ public final class MainActivity extends Activity {
         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE,voiceLanguage(lang));
         intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS,1);
         intent.putExtra(RecognizerIntent.EXTRA_PROMPT,"FUTURE X AI");
-        try { voicePending=true; startActivityForResult(intent,SPEAK_INPUT); if(BuildConfig.DEBUG) emitSpeech("listening",""); }
-        catch (ActivityNotFoundException e) { voicePending=false; if(BuildConfig.DEBUG) emitSpeech("error","裝置未提供語音辨識"); emitVoice("","设备未提供语音识别，请使用输入法"); }
+        try { voicePending=true; startActivityForResult(intent,SPEAK_INPUT); if(BuildConfig.PILOT_FEATURES) emitSpeech("listening",""); }
+        catch (ActivityNotFoundException e) { voicePending=false; if(BuildConfig.PILOT_FEATURES) emitSpeech("error","裝置未提供語音辨識"); emitVoice("","设备未提供语音识别，请使用输入法"); }
     }
 
     private void speak(String text,String language) {
-        if (!ttsReady || tts == null) { if(BuildConfig.DEBUG) emitSpeech("error","語音引擎尚未準備好"); else toast("语音引擎尚未准备好"); return; }
-        if (text.isEmpty() || text.length() > 4000) { if(BuildConfig.DEBUG) emitSpeech("error","朗讀內容為空或過長"); else toast("朗读内容为空或过长"); return; }
+        if (!ttsReady || tts == null) { if(BuildConfig.PILOT_FEATURES) emitSpeech("error","語音引擎尚未準備好"); else toast("语音引擎尚未准备好"); return; }
+        if (text.isEmpty() || text.length() > 4000) { if(BuildConfig.PILOT_FEATURES) emitSpeech("error","朗讀內容為空或過長"); else toast("朗读内容为空或过长"); return; }
         int available = tts.setLanguage(Locale.forLanguageTag(voiceLanguage(language)));
         if (available == TextToSpeech.LANG_MISSING_DATA || available == TextToSpeech.LANG_NOT_SUPPORTED) {
-            if(BuildConfig.DEBUG) emitSpeech("error","裝置不支援此朗讀語言"); else toast("设备不支持该朗读语言"); return;
+            if(BuildConfig.PILOT_FEATURES) emitSpeech("error","裝置不支援此朗讀語言"); else toast("设备不支持该朗读语言"); return;
         }
-        if(!BuildConfig.DEBUG) { tts.speak(text,TextToSpeech.QUEUE_FLUSH,null,"future-x-response"); return; }
+        if(!BuildConfig.PILOT_FEATURES) { tts.speak(text,TextToSpeech.QUEUE_FLUSH,null,"future-x-response"); return; }
         // Progress is driven by the OS callback, never a synthetic speaking timer.
         String id="luna-"+(++speechSeq);activeSpeechId=id;emitSpeech("preparing","");
         if(tts.speak(text,TextToSpeech.QUEUE_FLUSH,null,id)==TextToSpeech.ERROR){activeSpeechId=null;emitSpeech("error","無法開始朗讀");}
@@ -325,7 +325,7 @@ public final class MainActivity extends Activity {
         runOnUiThread(()->{if(id==null||!id.equals(activeSpeechId))return;if(!"speaking".equals(state))activeSpeechId=null;emitSpeech(state,error);});
     }
     private void emitSpeech(String state,String error) {
-        if(!BuildConfig.DEBUG||web==null||!NavigationPolicy.HOME.equals(web.getUrl())||isFinishing()||isDestroyed())return;
+        if(!BuildConfig.PILOT_FEATURES||web==null||!NavigationPolicy.HOME.equals(web.getUrl())||isFinishing()||isDestroyed())return;
         try {JSONObject d=new JSONObject();d.put("action","speech");d.put("state",state);d.put("error",error);
             web.evaluateJavascript("window.dispatchEvent(new CustomEvent('futurex-native',{detail:JSON.parse("+JSONObject.quote(d.toString())+")}));",null);
         } catch(Exception ignored) { }
@@ -363,7 +363,7 @@ public final class MainActivity extends Activity {
             }
         } else if (request == SPEAK_INPUT) {
             voicePending = false;
-            if(BuildConfig.DEBUG)emitSpeech("idle","");
+            if(BuildConfig.PILOT_FEATURES)emitSpeech("idle","");
             ArrayList<String> results = result == RESULT_OK && data != null ? data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS) : null;
             if (results != null && !results.isEmpty()) emitVoice(results.get(0),"");
             else emitVoice("","语音识别已取消或未返回结果");

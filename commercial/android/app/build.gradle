@@ -23,9 +23,33 @@ android {
   }
  }
  buildFeatures { buildConfig true }
+ sourceSets {
+  pilot {
+   assets.srcDirs = ['src/debug/assets']
+   res.srcDirs = ['src/debug/res']
+   manifest.srcFile 'src/debug/AndroidManifest.xml'
+  }
+ }
  buildTypes {
-  debug { applicationIdSuffix '.lunachatfix20270101'; versionNameSuffix '-luna-chat-fix'; manifestPlaceholders = [appLabel: 'FUTURE X LUNA Chat Fix']; buildConfigField 'String', 'MEMBERSHIP_API', '"https://future-x-ai-commercial-test.miaofuteam.workers.dev"' }
-  release { buildConfigField 'String', 'MEMBERSHIP_API', '"https://future-x-ai-commercial.miaofuteam.workers.dev"'; minifyEnabled false; if (signingFile) signingConfig signingConfigs.release }
+  debug { buildConfigField 'boolean', 'PILOT_FEATURES', 'true'; applicationIdSuffix '.lunapilotinternal20270101'; versionNameSuffix '-luna-pilot-internal'; manifestPlaceholders = [appLabel: 'FUTURE X LUNA Pilot Internal']; buildConfigField 'String', 'MEMBERSHIP_API', '"https://future-x-ai-commercial-test.miaofuteam.workers.dev"' }
+  pilot {
+   initWith debug
+   applicationIdSuffix '.lunapilot'
+   versionNameSuffix '-luna-pilot'
+   debuggable false
+   signingConfig null
+   matchingFallbacks = ['debug']
+   manifestPlaceholders = [appLabel: 'FUTURE X AI · Luna Pilot']
+   buildConfigField 'boolean', 'PILOT_FEATURES', 'true'
+  }
+  release { buildConfigField 'boolean', 'PILOT_FEATURES', 'false'; buildConfigField 'String', 'MEMBERSHIP_API', '"https://future-x-ai-commercial.miaofuteam.workers.dev"'; minifyEnabled false; if (signingFile) signingConfig signingConfigs.release }
+ }
+}
+androidComponents {
+ onVariants(selector().withBuildType('pilot')) { variant ->
+  variant.outputs.each { out ->
+   out.versionCode.set(providers.environmentVariable('FX_PILOT_VERSION_CODE').map { Integer.parseInt(it) }.orElse(70001))
+  }
  }
 }
 dependencies {

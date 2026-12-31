@@ -55,9 +55,12 @@ for name in ("finance-dual.html","finance-dual.css","finance-dual.js","finance-d
 stage=root/'commercial/android/app/src/debug/assets'
 stage.mkdir(parents=True,exist_ok=True)
 (stage/'phase3-polish.css').write_bytes((root/'commercial/web/phase3-polish.css').read_bytes())
+(stage/'pilot-invite.js').write_bytes((root/'commercial/web/pilot-invite.js').read_bytes())
 (stage/'phase3-nav.js').write_bytes((root/'commercial/web/phase3-nav.js').read_bytes())
 (stage/'luna-memory.js').write_bytes((root/'commercial/web/luna-memory.js').read_bytes())
 (stage/'luna-presence.js').write_bytes((root/'commercial/web/luna-presence.js').read_bytes())
+for name in ('luna-demo.js','luna-demo.css'):
+    (stage/name).write_bytes((root/'commercial/web'/name).read_bytes())
 for name in ('luna-portrait.svg','luna-hologram.svg','luna-realistic.webp','luna-brand.svg'):
     (stage/name).write_bytes((root/'commercial/web'/name).read_bytes())
 prod='https://future-x-ai-commercial.miaofuteam.workers.dev'
@@ -68,8 +71,10 @@ for name in ('index.html','app.js','team.js','membership.js','privacy.html'):
         content=content.replace('Commercial · 会员中心','Phase 3 Test · 会员中心').replace('<p id="member-tier">','<p class="small">独立测试 · 不收费 · 非正式会员</p><p id="member-tier">')
         content=content.replace('<button id="member-buy">','<button id="member-buy" disabled>').replace('<button id="member-restore">','<button id="member-restore" disabled>').replace('<button id="member-manage">','<button id="member-manage" disabled>')
         content=content.replace('<p class="small"><a href="privacy.html">','<p class="small">测试账户 ID（可交给管理员；不是恢复密钥）：</p><textarea id="stage-id" rows="2" readonly></textarea><p class="small"><a href="privacy.html">')
+        content=content.replace('<p class="small"><a href="privacy.html">','<div id="pilot-invite"><h3>私人測試邀請</h3><p class="small">限獲批准的測試者；單次兌換 7 日測試 Pro。沒有付款或正式訂閱。</p><label for="pilot-code">邀請碼</label><input id="pilot-code" type="password" maxlength="48" autocomplete="off" autocapitalize="none" spellcheck="false"><button id="pilot-redeem" type="button">兌換測試邀請</button><p id="pilot-status" class="small" role="status"></p></div><p class="small"><a href="privacy.html">',1)
         content=enhance_stage_html(content).replace('<title>FUTURE X AI 6.0 Commercial</title>', '<title>FUTURE X AI · LUNA Edition</title>')
-        content=content.replace('</body>', '<script src="luna-memory.js"></script><script src="luna-presence.js"></script></body>', 1)
+        content=content.replace('</head>', '<link rel="stylesheet" href="luna-demo.css"></head>', 1)
+        content=content.replace('</body>', '<script src="pilot-invite.js"></script><script src="luna-memory.js"></script><script src="luna-presence.js"></script><script src="finance-dual.js"></script><script src="luna-demo.js"></script></body>', 1)
     elif name=='privacy.html':
         content=content.replace('<body>','<body><p>Phase 3 独立测试：请勿上传真实个人或财务资料。测试 Pro 不代表正式订阅；实际 AI 可能启用。长期记忆仅在本机保存，明确允许且勾选的内容会附加到聊天请求并由 Cloudflare AI 处理。</p>',1)
     elif name=='app.js':
@@ -84,10 +89,13 @@ for name in ('index.html','app.js','team.js','membership.js','privacy.html'):
         content=content.replace('● AI CONNECTED','● 测试 AI 已连接')
     elif name=='membership.js':
         content=content.replace("resolveAccount();refresh();","resolveAccount();const active=epoch;const stageField=document.getElementById('stage-id');if(stageField)stageField.value='';crypto.subtle.digest('SHA-256',new TextEncoder().encode(secret)).then(b=>{if(active===epoch&&stageField)stageField.value=Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('')}).catch(()=>{if(active===epoch&&stageField)stageField.value='测试账户 ID 暂不可用，请重新打开应用';});refresh();")
+        content=content.replace("['/membership/status','/api/chat'","['/membership/status','/membership/pilot','/api/chat'")
+        content=content.replace("  await Promise.race([accountReady", "  const requestEpoch=epoch;if(url.pathname==='/membership/pilot'&&(!secret||deleted))throw Error('Account not ready');\n  await Promise.race([accountReady")
+        content=content.replace("  if(!secret||deleted)throw Error('会员账户尚未准备好');","  if(!secret||deleted||(url.pathname==='/membership/pilot'&&requestEpoch!==epoch))throw Error('会员账户尚未准备好');")
         content=content.replace("d.billing?.enabled!==true","d.mode!=='staging'||d.test?.enabled!==true")
         content=content.replace("updateTier('未启用支付')","updateTier('测试后端未就绪')")
         content=content.replace('商业后端尚未配置，未启动付款。离线工具仍可使用。','测试后端尚未配置；离线工具仍可使用。')
-        content=content.replace("if(!r.ok)throw Error('不可验证');","if(r.status===403){updateTier('等待管理员开通');setStatus('请将测试账户 ID 提供给管理员；不要分享恢复密钥。');return;}if(!r.ok||state.test!==true)throw Error('不可验证');")
+        content=content.replace("if(!r.ok)throw Error('不可验证');","if(r.status===403){updateTier('等待管理员开通');setStatus('請使用管理員提供的單次邀請碼；也可將測試帳戶 ID 交給管理員（切勿分享恢復密鑰）。');return;}if(!r.ok||state.test!==true)throw Error('不可验证');")
         content=content.replace("'Pro · 已验证':'免费 · 本地工具'","'测试 Pro · 已验证':'测试免费 · 本地工具'")
         content=content.replace("'有效至 '+new Date(state.expiry).toLocaleString()","(state.realAI?'真实 AI 测试':'模拟 AI · 不调用模型')+' · 有效至 '+new Date(state.expiry).toLocaleString()").replace('高级 AI 功能需要有效订阅。实际价格由 Google Play 显示。','免费本地工具可用；测试 Pro 由管理员开通，不收费。')
     if name in ('index.html','app.js','membership.js'):

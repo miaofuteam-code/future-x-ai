@@ -1,0 +1,39 @@
+/* Scoped to the debug commercial demonstration. */
+.luna-demo-shortcuts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.luna-demo-shortcuts .fx-stage-more{margin-top:0;min-width:0;font-size:13px}
+#luna-demo-open{background:linear-gradient(125deg,#123b53,#15304d);border:1px solid #4f9ab4;border-radius:12px;color:#d4faff;font:700 13px system-ui,sans-serif;min-height:48px;padding:6px;cursor:pointer;white-space:normal}
+#luna-demo{color:#dcecf8;display:grid;gap:14px;font:14px/1.6 system-ui,sans-serif;overflow-wrap:anywhere}
+#luna-demo *{box-sizing:border-box}
+#luna-demo h2,#luna-demo h3,#luna-demo p{margin:0}
+#luna-demo h2{font-size:23px;line-height:1.25;margin:6px 0 8px}
+#luna-demo h3{font-size:16px;line-height:1.35}
+#luna-demo p{color:#a8bfd2}
+.ld-head,.ld-summary,.ld-ledgers article,.ld-review{border:1px solid #34506a;background:#132238;border-radius:14px;padding:13px;min-width:0}
+.ld-head{background:linear-gradient(135deg,#133a50,#142239)}
+.ld-badge{font-size:11px;font-weight:800;letter-spacing:.08em;color:#8edbea}
+.ld-summary{display:grid;gap:2px;border-color:#777053;background:#272933}
+.ld-summary>strong{font-size:30px;font-variant-numeric:tabular-nums;color:#fdd18d;line-height:1.3}
+.ld-summary>small{color:#dfd1b7}
+.ld-ledgers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ld-ledgers article{padding:10px}
+#luna-demo dl{margin:8px 0 0}
+.ld-ledgers dl>div{padding:4px 0;border-top:1px solid #30445c}
+#luna-demo dt{color:#a6bcce;font-size:12px}
+#luna-demo dd{font-variant-numeric:tabular-nums;font-size:13px;margin:0;font-weight:700}
+.ld-review-title{display:flex;justify-content:space-between;gap:8px;align-items:start}
+#luna-demo-pending{color:#fdd18d;font-size:13px;text-align:right}
+.ld-review-title p{font-size:12px}
+.ld-filters{display:flex;gap:6px;margin:12px 0}
+#luna-demo .ld-filters button,#luna-demo .ld-mark{padding:7px 9px;border:1px solid #42637b;border-radius:9px;color:#bdd6e6;background:#0f1d2d;width:auto;min-height:40px;margin:0;font:600 12px system-ui,sans-serif;white-space:normal}
+#luna-demo .ld-filters button[aria-pressed=true],#luna-demo .ld-mark[aria-pressed=true]{background:#16475a;color:#c8f6ff;border-color:#69b8cf}
+#luna-demo-rows{display:grid;gap:8px}
+.ld-row{background:#0e1b2c;border-radius:11px;padding:10px;border:1px solid #36465e}
+.ld-row-head{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.ld-row-head strong{font-size:13px}
+.ld-status{font-size:11px;color:#ffd08d;text-align:right}
+.ld-row[data-kind=match] .ld-status{color:#93dbcc}
+.ld-values{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.ld-row p{font-size:12px;margin:8px 0 6px!important}
+.ld-note{font-size:12px}
+#luna-demo .ld-start{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:48px;background:#9de6f4;color:#0e2635;border-radius:10px;text-decoration:none;padding:11px 14px;font-weight:800}
+@media(max-width:350px){.ld-ledgers{grid-template-columns:1fr}.ld-ledgers dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}#luna-demo .ld-values dd{font-size:11px}.ld-review{padding:9px}.ld-row{padding:8px}}

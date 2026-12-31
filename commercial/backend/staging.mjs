@@ -1,5 +1,6 @@
 import {ORIGIN,accountSecret,sha} from './entitlement.mjs';
 import {safetyReady,adminAuthorized,validReport,addReport,listReports,purgeExpired,tombstoned,deleteAccount} from './privacy.mjs';
+import {createPilotInvite,listPilotInvites,revokePilotInvite,redeemPilotInvite} from './staging-pilot.mjs';
 import {ADMIN_HTML} from './staging-admin.mjs';
 const ID=/^[a-f0-9]{64}$/;
 const paths=new Set(['/api/chat','/api/vision','/api/team']);
@@ -36,12 +37,21 @@ export function buildStaging({delegate=null,now=()=>Date.now()}={}){
    await env.MEMBERS.prepare('INSERT INTO staging_members(account_id,tier,expiry,disabled) VALUES(?,?,?,?) ON CONFLICT(account_id) DO UPDATE SET tier=excluded.tier,expiry=excluded.expiry,disabled=excluded.disabled').bind(d.account,d.tier==='pro'?'pro':'free',expiry,d.tier==='disabled'?1:0).run();
    return j({ok:true,test:true,expiry});
   }
+  if(p==='/admin/pilot-invites'&&req.method==='GET')return j({invites:await listPilotInvites(env.MEMBERS,now()),limit:5,test:true});
+  if(p==='/admin/pilot-invites'&&req.method==='POST'){
+   const d=await body(req);if(d?.confirm!=='CREATE_ONE_PILOT_INVITE')return j({error:'Explicit confirmation required'},400);
+   const invite=await createPilotInvite(env.MEMBERS,now());
+   return invite?j(invite,201):j({error:'Pilot capacity reached'},409);
+  }
+  if(p==='/admin/pilot-invites/revoke'&&req.method==='POST'){
+   const d=await body(req);return await revokePilotInvite(env.MEMBERS,d?.id)?j({ok:true,test:true}):j({error:'Unused invitation not found'},409);
+  }
   if(p==='/admin/reports'&&req.method==='GET')return j({reports:await listReports(env,now())});
   if(p==='/admin/reports/resolve'&&req.method==='POST'){const d=await body(req);if(!/^[a-f0-9-]{36}$/.test(d?.id||''))return j({error:'Invalid report'},400);await env.MEMBERS.prepare('DELETE FROM content_reports WHERE id=?').bind(d.id).run();return j({ok:true});}
   return j({error:'Not found'},404);
  }
  if(p==='/membership/verify')return j({error:'No purchases in staging'},403);
- if(!['/membership/status','/account/delete','/reports'].includes(p)&&!paths.has(p))return j({error:'Not found'},404);
+ if(!['/membership/status','/membership/pilot','/account/delete','/reports'].includes(p)&&!paths.has(p))return j({error:'Not found'},404);
  if(req.method!==(p==='/membership/status'?'GET':'POST'))return j({error:'Method not allowed'},405);
  const secret=accountSecret(req);if(!secret)return j({error:'Account required'},401);
  const account=await sha(secret);
@@ -53,6 +63,11 @@ export function buildStaging({delegate=null,now=()=>Date.now()}={}){
   await deleteAccount(db,account,now());return j({deleted:true,subscriptionCancelled:false,test:true});
  }
  if(await tombstoned(db,account))return j({error:'Account deleted'},410);
+ if(p==='/membership/pilot'){
+  const d=await body(req);
+  const grant=await redeemPilotInvite(db,account,d?.code,now());
+  return grant?j(grant):j({error:'Invitation unavailable or account already enrolled',test:true},409);
+ }
  const row=await db.prepare('SELECT tier,expiry,disabled FROM staging_members WHERE account_id=?').bind(account).first();
  const t=tier(row,now());
  if(!t)return j({error:'Test account not enrolled or disabled',test:true},403);

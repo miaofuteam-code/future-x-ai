@@ -23,3 +23,10 @@ The admin UI requires a separate private admin bearer token for every API call. 
 Membership refresh now queues a new verification when the user changes recovery accounts during an outstanding request and ignores responses from the previous account. Rejected quota reservations do not debit the other test users' allowance; a completed reservation is still charged if downstream inference fails, by design. Test AI remains disabled by default.
 
 Local regression command: `node --test commercial/backend/*.test.mjs tests/team.test.mjs tests/core7.test.mjs tests/finance-*.test.cjs`.
+
+## Private pilot invitations (optional, staging only)
+Before deploying a Worker containing the pilot endpoint, apply the additive migration `staging-pilot.sql` to the already isolated test D1 only, after `schema.sql`, `staging-schema.sql` and `staging-quota-v2.sql`. It does not change existing membership or quota rows. Use the existing private staging config:
+```
+npx wrangler d1 execute future-x-members-test --remote --file=staging-pilot.sql --config wrangler.staging.local.jsonc
+```
+Do not create or distribute codes without the owner's approval. Visit /admin privately, authenticate, and choose to create one invitation only after confirming an approved tester. Share the code privately once; it expires in 24 hours, cannot be recovered from the server, and can be revoked before use by its separate invitation ID. The Android debug membership page accepts it after the native account is ready. It grants exactly 7 days of test Pro, no purchase or production entitlement. Existing enrolled, disabled or deleted accounts are not overwritten. At most five active invitation slots (unused valid codes or live invited pilots); administrator manual membership controls remain independent. Existing quota is at most 10 requests per account and 20 shared per UTC day, not a monetary guarantee. Never upload bank credentials or genuine financial/personal data.
