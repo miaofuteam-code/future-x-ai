@@ -44,4 +44,14 @@ if(req.method==='POST'&&['/register','/login'].includes(path)){const reader=req.
   }
   return reply({token,username:a.username,invite:a.invite_code});
 }
+if(path==='/referral-ranking'&&req.method==='GET'){
+  const t=req.headers.get('Authorization')?.match(/^Bearer ([a-f0-9]{64})$/)?.[1];
+  if(!t)return reply({error:'unauthorized'},401);
+  const a=await db.prepare('SELECT account_id FROM global_sessions WHERE token_hash=? AND expires_at>?').bind(await digest(t),Date.now()).first();
+  if(!a)return reply({error:'unauthorized'},401);
+  const own=await db.prepare('SELECT COUNT(*) AS n FROM global_accounts WHERE invited_by=?').bind(a.account_id).first();
+  const rank=await db.prepare('SELECT COUNT(*) AS n FROM (SELECT invited_by FROM global_accounts WHERE invited_by IS NOT NULL GROUP BY invited_by HAVING COUNT(*)>?)').bind(own.n).first();
+  const top=await db.prepare('SELECT COUNT(*) AS referrals FROM global_accounts WHERE invited_by IS NOT NULL GROUP BY invited_by ORDER BY referrals DESC LIMIT 10').all();
+  return reply({myReferrals:own.n,myRank:own.n>0?rank.n+1:null,top:(top.results||[]).map(x=>({referrals:x.referrals}))});
+}
 if((path==='/me'&&req.method==='GET')||(path==='/logout'&&req.method==='POST')){const t=req.headers.get('Authorization')?.match(/^Bearer ([a-f0-9]{64})$/)?.[1];if(!t)return reply({error:'unauthorized'},401);const h=await digest(t);const a=await db.prepare('SELECT a.id,a.username,a.invite_code FROM global_sessions s JOIN global_accounts a ON a.id=s.account_id WHERE s.token_hash=? AND s.expires_at>?').bind(h,Date.now()).first();if(!a)return reply({error:'unauthorized'},401);if(path==='/logout'){await db.prepare('DELETE FROM global_sessions WHERE token_hash=?').bind(h).run();return reply({ok:true})}const c=await db.prepare('SELECT COUNT(*) AS n FROM global_accounts WHERE invited_by=?').bind(a.id).first();return reply({username:a.username,invite:a.invite_code,referrals:c.n})}return reply({error:'not found'},404)}catch{return reply({error:'unavailable'},503)}}};
