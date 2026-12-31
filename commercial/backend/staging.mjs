@@ -13,7 +13,7 @@ async function body(req,max=8192){
  return JSON.parse(new TextDecoder().decode(bytes));
 }
 export function buildStaging({delegate=null,now=()=>Date.now()}={}){
- return {async scheduled(event,env){if(!ready(env))return;await purgeExpired(env,now());await env.MEMBERS.batch([env.MEMBERS.prepare('DELETE FROM staging_usage WHERE day<?').bind(new Date(now()-30*86400000).toISOString().slice(0,10)),env.MEMBERS.prepare('DELETE FROM staging_global WHERE day<?').bind(new Date(now()-30*86400000).toISOString().slice(0,10))])},
+ return {async scheduled(event,env){if(!ready(env))return;await purgeExpired(env,now());await env.MEMBERS.batch([env.MEMBERS.prepare('DELETE FROM staging_usage WHERE day<?').bind(new Date(now()-30*86400000).toISOString().slice(0,10)),env.MEMBERS.prepare('DELETE FROM staging_global WHERE day<?').bind(new Date(now()-30*86400000).toISOString().slice(0,10)),env.MEMBERS.prepare('DELETE FROM staging_usage_v2 WHERE day<?').bind(new Date(now()-30*86400000).toISOString().slice(0,10)),env.MEMBERS.prepare('DELETE FROM staging_global_v2 WHERE day<?').bind(new Date(now()-30*86400000).toISOString().slice(0,10))])},
  async fetch(req,env){
  const u=new URL(req.url),p=u.pathname,o=req.headers.get('Origin'),admin=p.startsWith('/admin/');
  const h={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Vary':'Origin'};
@@ -23,7 +23,7 @@ export function buildStaging({delegate=null,now=()=>Date.now()}={}){
  if(!ready(env))return j({error:'Staging not configured; no payments or AI enabled'},503);
  if(req.method==='OPTIONS'&&!admin)return new Response(null,{status:204,headers:h});
  const real=env.TEST_AI_ENABLED==='true'&&!!env.AI&&!!delegate;
- if(p==='/'&&req.method==='GET')return j({name:'FUTURE X AI Phase 3 Test',version:'6.0.0',mode:'staging',status:'online',engine:real?'Cloudflare Workers AI':'Simulation only',test:{enabled:true,realAI:real},billing:{enabled:false},team:{enabled:real},privacy:{enabled:true}});
+ if(p==='/'&&req.method==='GET')return j({name:'FUTURE X AI Phase 3 Test',version:'6.0.0',mode:'staging',status:'online',engine:real?'Cloudflare Workers AI':'Simulation only',test:{enabled:true,realAI:real,limits:{dailyAccount:10,dailyGlobal:20}},billing:{enabled:false},team:{enabled:real},privacy:{enabled:true}});
  if(p==='/admin'&&req.method==='GET')return new Response(ADMIN_HTML,{headers:{...h,'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"}});
  try{
  if(admin){
@@ -56,7 +56,7 @@ export function buildStaging({delegate=null,now=()=>Date.now()}={}){
  const row=await db.prepare('SELECT tier,expiry,disabled FROM staging_members WHERE account_id=?').bind(account).first();
  const t=tier(row,now());
  if(!t)return j({error:'Test account not enrolled or disabled',test:true},403);
- if(p==='/membership/status')return j({tier:t,expiry:t==='pro'?row.expiry:null,test:true,realAI:real});
+ if(p==='/membership/status')return j({tier:t,expiry:t==='pro'?row.expiry:null,test:true,realAI:real,limits:{dailyAccount:10,dailyGlobal:20}});
  if(p==='/reports'){const d=await body(req);if(!validReport(d))return j({error:'Invalid report'},400);const id=await addReport(env,account,d,now());return id?j({received:true,id}):j({error:'Report limit'},429)}
  if(t!=='pro')return j({error:'Test Pro required; free local tools remain available',test:true},403);
  if(!real){
@@ -68,7 +68,7 @@ export function buildStaging({delegate=null,now=()=>Date.now()}={}){
  // increment the global counter only when the account reservation succeeds.
  // An exhausted account must never drain the allowance of other test users.
  const cost=p==='/api/team'?4:1,day=new Date(now()).toISOString().slice(0,10);
- const per=await db.prepare('INSERT INTO staging_usage(account_id,day,used) SELECT ?,?,? WHERE COALESCE((SELECT used FROM staging_global WHERE day=?),0)+?<=8 ON CONFLICT(account_id,day) DO UPDATE SET used=used+excluded.used WHERE used+excluded.used<=4 RETURNING used').bind(account,day,cost,day,cost).first();
+ const per=await db.prepare('INSERT INTO staging_usage_v2(account_id,day,used) SELECT ?,?,? WHERE COALESCE((SELECT used FROM staging_global WHERE day=?),0)+COALESCE((SELECT used FROM staging_global_v2 WHERE day=?),0)+?<=20 AND COALESCE((SELECT used FROM staging_usage WHERE account_id=? AND day=?),0)+?<=10 ON CONFLICT(account_id,day) DO UPDATE SET used=used+excluded.used WHERE used+excluded.used+COALESCE((SELECT used FROM staging_usage WHERE account_id=excluded.account_id AND day=excluded.day),0)<=10 RETURNING used').bind(account,day,cost,day,day,cost,account,day,cost).first();
  if(!per)return j({error:'Account or global AI test quota exhausted'},429);
  const forward=new Headers(req.headers);forward.delete('Authorization');forward.set('Origin','https://miaofuteam-code.github.io');
  const result=await delegate.fetch(new Request(req,{headers:forward}),env);

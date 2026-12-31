@@ -7,7 +7,7 @@ import {sha} from './entitlement.mjs';
 const folder=new URL('.',import.meta.url);
 test('independent staging: authorization, free, pro, simulation, expiry, revoke, deletion, reports and AI quotas',async()=>{
  const sqlite=new DatabaseSync(':memory:');
- for(const file of ['schema.sql','staging-schema.sql'])sqlite.exec(readFileSync(new URL(file,folder),'utf8'));
+ for(const file of ['schema.sql','staging-schema.sql','staging-quota-v2.sql'])sqlite.exec(readFileSync(new URL(file,folder),'utf8'));
  const db={prepare(sql){return {bind(...args){const st=sqlite.prepare(sql);return {first:async()=>st.get(...args)||null,run:async()=>st.run(...args),all:async()=>({results:st.all(...args)})}},all:async()=>({results:sqlite.prepare(sql).all()})}},async batch(statements){sqlite.exec('BEGIN');try{for(const s of statements)await s.run();sqlite.exec('COMMIT')}catch(e){sqlite.exec('ROLLBACK');throw e}}};
  const admin='a'.repeat(64),member='b'.repeat(64),unknown='c'.repeat(64),id=await sha(member);
  let calls=0,clock=Date.now();
@@ -34,19 +34,27 @@ test('independent staging: authorization, free, pro, simulation, expiry, revoke,
  assert.equal((await (await req('/admin/reports',admin)).json()).reports.length,1);
  clock+=8*86400000;assert.equal((await (await req('/membership/status',member)).json()).tier,'free');
  await set('pro');env.TEST_AI_ENABLED='true';env.AI={};
- for(let i=0;i<4;i++)assert.equal((await req('/api/chat',member,{message:'hi'})).status,200);
+ const day=new Date(clock).toISOString().slice(0,10);
+ // Carry forward the four previously reserved calls; the new quota cannot reset history.
+ sqlite.prepare('INSERT INTO staging_usage(account_id,day,used) VALUES(?,?,4)').run(id,day);
+ const global=()=>sqlite.prepare('SELECT COALESCE((SELECT used FROM staging_global WHERE day=?),0)+COALESCE((SELECT used FROM staging_global_v2 WHERE day=?),0) AS used').get(day,day).used;
+ assert.equal((await (await req('/')).json()).test.limits.dailyAccount,10);
+ for(let i=0;i<6;i++)assert.equal((await req('/api/chat',member,{message:'hi'})).status,200);
  for(let i=0;i<6;i++)assert.equal((await req('/api/chat',member,{message:'hi'})).status,429);
- assert.equal(calls,4);
- assert.equal(sqlite.prepare('SELECT used FROM staging_global').get().used,4);
+ assert.equal(calls,6);assert.equal(global(),10);
  // A blocked account must not consume the other account's allocation.
  const secondId=await sha(unknown);
  assert.equal((await req('/admin/members',admin,{account:secondId,tier:'pro'})).status,200);
  assert.equal((await req('/api/team',unknown,{task:'test'})).status,200);
- assert.equal(calls,5);assert.equal(sqlite.prepare('SELECT used FROM staging_global').get().used,8);
+ for(let i=0;i<6;i++)assert.equal((await req('/api/chat',unknown,{message:'hi'})).status,200);
+ assert.equal(calls,13);assert.equal(global(),20);
  assert.equal((await req('/api/chat',unknown,{message:'hi'})).status,429);
- assert.equal(sqlite.prepare('SELECT used FROM staging_global').get().used,8);
- assert.equal((await req('/account/delete',unknown,{confirm:'DELETE_ACCOUNT',subscriptionUnderstood:true})).status,200);
- assert.equal(sqlite.prepare('SELECT used FROM staging_global').get().used,8);
+ const third='e'.repeat(64),thirdId=await sha(third);assert.equal((await req('/admin/members',admin,{account:thirdId,tier:'pro'})).status,200);
+ assert.equal((await req('/api/chat',third,{message:'hi'})).status,429);assert.equal(global(),20);
+ assert.throws(()=>sqlite.prepare('INSERT INTO staging_usage_v2(account_id,day,used) VALUES(?,?,1)').run(thirdId,day),/global quota/);
+ assert.equal((await req('/account/delete',unknown,{confirm:'DELETE_ACCOUNT',subscriptionUnderstood:true})).status,200);assert.equal(global(),20);
+ assert.equal(sqlite.prepare('SELECT count(*) AS n FROM staging_usage_v2 WHERE account_id=?').get(secondId).n,0);
+ assert.equal((await req('/account/delete',third,{confirm:'DELETE_ACCOUNT',subscriptionUnderstood:true})).status,200);
  await set('disabled');assert.equal((await req('/membership/status',member)).status,403);
  await set('pro');assert.equal((await req('/account/delete',member,{confirm:'DELETE_ACCOUNT',subscriptionUnderstood:true})).status,200);
  assert.equal((await req('/membership/status',member)).status,410);
