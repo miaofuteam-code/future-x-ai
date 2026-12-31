@@ -55,6 +55,7 @@
     renderReferral();
     renderRanking();
     renderAchievements();
+    renderTier();
   }
   function referralLink(){const url=new URL(location.pathname,location.origin);url.searchParams.set('ref',session.invite);url.hash='account';return url.href}
   function renderReferral(){
@@ -84,6 +85,20 @@
     get('fxRankStatus').textContent=rankingState==='loading'?w[6]:rankingState==='error'?w[5]:ranking?w[2]+(ranking.myRank??w[3]):w[4];
     const list=get('fxRankList');list.replaceChildren();
     if(session&&ranking&&rankingState==='')ranking.top.forEach((row,i)=>{const li=document.createElement('li');li.textContent=w[7]+row.referrals;list.appendChild(li)});
+  }
+  function renderTier(){
+    const panel=get('fxTierName');if(!panel)return;
+    const lang=get('lang').value,l=lang==='zh-Hant'?1:lang==='zh-Hans'?2:0;
+    const tiers=[[0,'🥉','BRONZE','青銅','青铜'],[5,'🥈','SILVER','白銀','白银'],[20,'🥇','GOLD','黃金','黄金'],[50,'💎','DIAMOND','鑽石','钻石'],[100,'👑','LEGEND','傳奇','传奇']];
+    const labels=[['Referral membership tier','推薦會員等級','推荐会员等级'],['Awaiting verified data','等待確認數據','等待确认数据'],['Referrals to next tier: ','距離下一級還需推薦：','距离下一级还需推荐：'],['Highest tier reached','已達最高等級','已达最高等级'],['Recognition only; no paid benefits or cash value.','僅為榮譽等級，無付費權益或現金價值。','仅为荣誉等级，无付费权益或现金价值。'],['Last verified data','上次確認數據','上次确认数据']];
+    const n=session&&referralChecked&&Number.isSafeInteger(session.referrals)&&session.referrals>=0?session.referrals:null;
+    get('fxTierTitle').textContent=labels[0][l];get('fxTierNote').textContent=labels[4][l];
+    const progress=get('fxTierProgress');progress.hidden=n===null;
+    if(n===null){panel.textContent='—';get('fxTierNext').textContent=labels[1][l];progress.value=0;return}
+    let i=0;while(i+1<tiers.length&&n>=tiers[i+1][0])i++;
+    const tier=tiers[i],next=tiers[i+1];panel.textContent=tier[1]+' '+tier[2+l];
+    get('fxTierNext').textContent=(next?labels[2][l]+(next[0]-n):labels[3][l])+' · '+labels[5][l];
+    progress.max=next?next[0]-tier[0]:1;progress.value=next?n-tier[0]:1;
   }
   function renderAchievements(){
     const list=get('fxAchievementList');if(!list)return;
