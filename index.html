@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#07111f">
-<title>FUTURE X AI 3.0</title>
+<title>FUTURE X AI 4.0</title>
 <style>
 *{box-sizing:border-box}
 body{
@@ -84,6 +84,8 @@ footer{text-align:center;padding:30px;color:#637e91;font-size:11px}
 @media(min-width:600px){.grid{grid-template-columns:repeat(3,1fr)}}
 
 .orb{border:0;color:white}.version{color:#60dff8;font-size:.55em;vertical-align:middle}.tools{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.tools button,.secondary{background:#15364c;border:1px solid #28617a;color:#dcf7ff;border-radius:10px;padding:10px;cursor:pointer;font-size:14px}.tools button:disabled,button.send:disabled{opacity:.5;cursor:not-allowed}.panel input,.panel textarea,.panel select,#chat select,#chat textarea{background:#07111f;color:white;border:1px solid #28617a;padding:11px;border-radius:10px;width:100%;font:inherit}.panel label{display:block;color:#b4cfdd;margin:10px 0 5px}.panel textarea{min-height:100px;resize:vertical}.chatinput textarea{flex:1;min-width:0;resize:vertical;min-height:48px}.chatinput{align-items:flex-end}.chathead{gap:10px}.report{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;background:#07111f;padding:12px;border-radius:10px}.muted{color:#a5bfce;font-size:13px;line-height:1.5}.panel [hidden], [hidden]{display:none!important}.orb-mini{position:fixed;bottom:18px;right:18px;width:56px;height:56px;border:1px solid #67ebff;border-radius:50%;background:radial-gradient(circle at 35% 30%,#eaffff,#24c5e9 25%,#07518b 65%,#07111f);color:#fff;box-shadow:0 0 20px #13c8ff;z-index:5;font-size:25px;cursor:pointer}.taskrow{display:flex;gap:8px;align-items:center;margin:10px 0}.taskrow input{width:auto}.taskrow span{flex:1;overflow-wrap:anywhere}.memory-list{max-height:220px;overflow:auto}.small{color:#a0b8c8}footer{padding-bottom:85px}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid #6af0ff;outline-offset:2px}@media(prefers-reduced-motion:reduce){.orb{animation:none}}@media(max-width:450px){header{padding:14px}.hero h1{font-size:27px}.chatinput textarea{font-size:16px}.panel{padding:13px}.chathead h2{font-size:16px}}
+
+.work-summary{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.metric{border:1px solid #28516a;background:#0b1b2b;border-radius:10px;padding:12px;min-width:0}.metric strong{display:block;font-size:20px;margin-top:6px;overflow-wrap:anywhere;color:#61e6ff}.metric span{font-size:12px;color:#b4cfdd}.work-field{display:flex;gap:8px;align-items:flex-end}.work-field>*{min-width:0;flex:1}.work-warning{color:#ffd283}.work-good{color:#75edb3}.work-table{overflow:auto;max-height:240px}.work-table table{width:100%;border-collapse:collapse;font-size:13px;text-align:left}.work-table td,.work-table th{padding:8px;border-bottom:1px solid #24465c;white-space:nowrap}.work-table th{position:sticky;top:0;background:#102a40}.work-heading{font-size:16px;color:#a9ddeb;margin-top:20px}.work-check{display:flex;gap:8px;align-items:center}.work-check input{width:auto}.work-status{font-size:13px;color:#a9ddeb;line-height:1.5}.work-summary [data-warning="true"] strong{color:#ffd283}
 </style>
 </head>
 <body>
@@ -95,7 +97,7 @@ footer{text-align:center;padding:30px;color:#637e91;font-size:11px}
 <main>
 <section class="hero">
  <p>WELCOME TO THE FUTURE</p>
- <h1>FUTURE X AI <span class="version">3.0</span></h1>
+ <h1>FUTURE X AI <span class="version">4.0</span></h1>
  <p>未来科技 · 智能工作 · 无限可能</p>
  <button class="orb" onclick="showChat()" aria-label="打开 AI 球">✦</button>
  <p>点击 AI 球，开始智能对话</p>
@@ -112,9 +114,9 @@ footer{text-align:center;padding:30px;color:#637e91;font-size:11px}
  <div class="emoji">🌐</div>
  <h3>AI 翻译</h3><p>多语言即时翻译</p>
 </button>
-<button class="card" onclick="openTool('finance')">
+<button class="card" onclick="openWork()">
  <div class="emoji">📊</div>
- <h3>AI 财务</h3><p>本地 CSV 对账与差额</p>
+ <h3>AI 财务</h3><p>Excel / CSV 对账及异常</p>
 </button>
 <button class="card" onclick="showChat('creative')">
  <div class="emoji">🎨</div>
@@ -129,13 +131,13 @@ footer{text-align:center;padding:30px;color:#637e91;font-size:11px}
  <h3>AI Orb</h3><p>未来智能助手</p>
 </button>
 <button class="card" onclick="openTool('vision')"><div class="emoji">👁️</div><h3>AI 视觉</h3><p>图片识别与说明</p></button>
-<button class="card" onclick="openTool('tasks')"><div class="emoji">✓</div><h3>任务中心</h3><p>本地任务与进度</p></button>
+<button class="card" onclick="openWorkflow()"><div class="emoji">✓</div><h3>任务中心</h3><p>每日工作流程与进度</p></button>
 <button class="card" onclick="openTool('memory')"><div class="emoji">🧠</div><h3>记忆设置</h3><p>自主选择本地保存</p></button>
 </section>
 
 <section id="panel" class="panel">
  <h3>FUTURE X SYSTEM</h3>
- <p>选择智能工具，或点击 AI 球开始对话。</p>
+ <p>选择智能工具，或点击 AI 球开始对话。财务数据默认仅在设备内处理。</p>
 </section>
 
 <section id="chat">
@@ -162,6 +164,7 @@ footer{text-align:center;padding:30px;color:#637e91;font-size:11px}
 
 <footer>FUTURE X © 2026 · BUILD YOUR FUTURE</footer>
 
-<script src="app.js?v=3.0.0"></script>
+<script src="app.js?v=4.0.0"></script>
+<script src="workbench.js?v=4.0.0"></script>
 </body>
 </html>
