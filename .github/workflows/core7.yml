@@ -15,6 +15,10 @@ on:
       - 'analytics-config.js'
       - 'global.html'
       - 'global-admin.html'
+      - 'growth.js'
+      - 'campaign/**'
+      - 'tests/growth.test.cjs'
+      - 'tests/growth-ui.cjs'
       - 'commercial/build_assets.py'
       - '.github/workflows/core7.yml'
 permissions:
@@ -32,7 +36,7 @@ jobs:
         with:
           node-version: '24'
       - name: Pure logic and existing backend regression tests
-        run: node --test tests/core7.test.mjs tests/team.test.mjs commercial/backend/entitlement.test.mjs tests/analytics.test.cjs
+        run: node --test tests/core7.test.mjs tests/team.test.mjs commercial/backend/entitlement.test.mjs tests/analytics.test.cjs tests/growth.test.cjs
       - name: Commercial asset isolation
         run: |
           python3 commercial/build_assets.py
@@ -50,6 +54,7 @@ jobs:
           python3 -m http.server 8877 --bind 127.0.0.1 > /tmp/fx7-http.log 2>&1 &
           sleep 2
           node tests/core7-ui.cjs
+          node tests/growth-ui.cjs
       - uses: actions/upload-artifact@v4
         if: success()
         with:

@@ -10,7 +10,7 @@
   const say = (en, cn) => { status.textContent = zh ? cn : en; };
   const tok = typeof window.FX_WEB_ANALYTICS_TOKEN === "string" ? window.FX_WEB_ANALYTICS_TOKEN.trim() : "";
   const eligible = location.origin === "https://miaofuteam-code.github.io"
-    && ["/future-x-ai/", "/future-x-ai/index.html", "/future-x-ai/global.html"].includes(location.pathname);
+    && ["/future-x-ai/", "/future-x-ai/index.html", "/future-x-ai/global.html", "/future-x-ai/campaign/tiktok.html", "/future-x-ai/campaign/facebook.html", "/future-x-ai/campaign/instagram.html", "/future-x-ai/campaign/youtube.html", "/future-x-ai/campaign/reddit.html", "/future-x-ai/campaign/product-hunt.html", "/future-x-ai/campaign/linkedin.html", "/future-x-ai/campaign/telegram.html", "/future-x-ai/campaign/xiaohongshu.html", "/future-x-ai/campaign/x.html"].includes(location.pathname);
   // Don't emit analytics on URLs that may contain invite codes, query values or fragments.
   const clean = !location.search && !location.hash;
   const privacySignal = navigator.globalPrivacyControl === true || navigator.doNotTrack === "1";

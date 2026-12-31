@@ -18,3 +18,5 @@ test('consent is off by default; opt in adds one official beacon; opting out rel
 test('saved consent permits a clean workspace page',()=>{assert.equal(run({page:'/future-x-ai/index.html',initial:'yes'}).loaded.length,1)});
 test('private URL, referrer, GPC, DNT, admin page and wrong origin skip analytics',()=>{for(const opts of [{query:'?ref=invite'},{hash:'#private'},{referrer:'https://example.org/?q=private'},{gpc:true},{dnt:'1'},{page:'/future-x-ai/global-admin.html'},{origin:'https://other.example'}])assert.equal(run({...opts,initial:'yes'}).loaded.length,0)});
 test('saved opt-out remains off',()=>assert.equal(run({initial:'no'}).loaded.length,0));
+
+test('all ten campaign paths use the same opt-in rules',()=>{for(const slug of ["tiktok","facebook","instagram","youtube","reddit","product-hunt","linkedin","telegram","xiaohongshu","x"]){const page='/future-x-ai/campaign/'+slug+'.html';assert.equal(run({page}).loaded.length,0);assert.equal(run({page,initial:'yes'}).loaded.length,1);assert.equal(run({page,initial:'yes',query:'?private=test'}).loaded.length,0)}assert.equal(run({page:'/future-x-ai/campaign/unknown.html',initial:'yes'}).loaded.length,0)});
