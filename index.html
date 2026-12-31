@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#07111f">
-<title>FUTURE X AI 8.7</title>
+<title>FUTURE X AI 8.8</title>
 <style>
 *{box-sizing:border-box}
 body{
@@ -90,6 +90,19 @@ footer{text-align:center;padding:30px;color:#637e91;font-size:11px}
 .team-entry{display:flex;align-items:center;justify-content:space-between;gap:12px;background:linear-gradient(120deg,#10304a,#0d1e30);border:1px solid #28728c;border-radius:15px;padding:14px;margin-bottom:20px}.team-entry h2{margin:0 0 6px;color:#64e5ff}.team-entry p{margin:0;color:#a5bfce;font-size:13px}.team-entry button{flex-shrink:0}.team-core{display:flex;align-items:center;gap:14px;padding:14px;border-radius:12px;background:#0b2034;border:1px solid #23617a}.team-core h4{margin:0 0 6px;color:#61e6ff;letter-spacing:2px}.team-core p{font-size:12px;color:#a9ddeb;margin:0}.team-orb{width:64px;height:64px;display:grid;place-items:center;border-radius:50%;flex-shrink:0;background:radial-gradient(circle at 35% 30%,#eaffff,#24c5e9 25%,#07518b 65%,#07111f);box-shadow:0 0 20px #13c8ff;font-size:25px}.team-roles{display:grid;grid-template-columns:1fr 1fr;gap:8px}.panel .team-role{display:flex;align-items:flex-start;gap:8px;background:#102a40;border:1px solid #28516a;border-radius:10px;padding:10px;margin:0;cursor:pointer}.panel .team-role:has(input:checked){border-color:#53e8ff;background:#173f55}.panel .team-role input{width:auto;margin:3px 0;accent-color:#24c5e9}.team-role strong,.team-role small{display:block}.team-role strong{font-size:14px;color:white}.team-role small{font-size:11px;line-height:1.4;color:#a5bfce;margin-top:4px}.team-result{border:1px solid #28516a;border-radius:10px;margin:10px 0;padding:10px;background:#102a40}.team-result summary{color:#a9ddeb;font-weight:bold;font-size:14px;cursor:pointer;margin-bottom:8px}.team-result .report{font-size:13px;line-height:1.5}.panel .send{padding:12px 14px}.panel button:disabled{opacity:.5;cursor:not-allowed}@media(max-width:360px){.team-entry{flex-wrap:wrap}.team-roles{grid-template-columns:1fr}}
 </style>
 <link rel="stylesheet" href="studio7.css?v=7.0.0">
+<style>
+.hero{--orb-light:#24c5e9;--orb-deep:#07518b;--orb-glow:#13c8ff}
+.hero[data-orb="violet"]{--orb-light:#b78aff;--orb-deep:#502c91;--orb-glow:#ad77ff}
+.hero[data-orb="emerald"]{--orb-light:#4debc0;--orb-deep:#086451;--orb-glow:#35e5ad}
+.hero[data-orb="gold"]{--orb-light:#ffd67b;--orb-deep:#986019;--orb-glow:#ffb84c}
+.hero .orb{position:relative;isolation:isolate;width:clamp(120px,40vw,170px);height:clamp(120px,40vw,170px);margin:40px auto;background:radial-gradient(circle at 35% 25%,#f1ffff,var(--orb-light) 25%,var(--orb-deep) 65%,#07111f);box-shadow:0 0 35px var(--orb-glow),inset 0 0 24px #ffffff55;animation:fxOrbFloat 4s ease-in-out infinite}
+.hero .orb::before,.hero .orb::after{content:"";position:absolute;pointer-events:none;border-radius:50%;inset:-12px;border:1px solid var(--orb-glow);border-top:3px solid transparent;border-bottom:3px solid transparent;animation:fxOrbSpin 8s linear infinite}
+.hero .orb::after{inset:-22px;border-style:dashed;opacity:.55;animation-direction:reverse;animation-duration:15s}
+@keyframes fxOrbFloat{50%{transform:translateY(-7px);box-shadow:0 0 55px var(--orb-glow),inset 0 0 30px #ffffff66}}
+@keyframes fxOrbSpin{to{transform:rotate(360deg)}}
+.orb-controls{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap}.orb-controls select{background:#102a40;color:white;border:1px solid #28617a;padding:9px;border-radius:8px}.hero[data-motion="off"] .orb,.hero[data-motion="off"] .orb::before,.hero[data-motion="off"] .orb::after{animation:none}
+@media(prefers-reduced-motion:reduce){.hero .orb,.hero .orb::before,.hero .orb::after{animation:none}}
+</style>
 </head>
 <body>
 <header>
@@ -100,10 +113,10 @@ footer{text-align:center;padding:30px;color:#637e91;font-size:11px}
 <main>
 <section class="hero">
  <p>WELCOME TO THE FUTURE</p>
- <h1>FUTURE X AI <span class="version">8.7</span></h1>
+ <h1>FUTURE X AI <span class="version">8.8</span></h1>
  <p>未来科技 · 智能工作 · 无限可能</p>
  <button class="orb" onclick="showChat()" aria-label="打开 AI 球">✦</button>
- <p>点击 AI 球，开始智能对话</p>
+ <p>点击 AI 球，开始智能对话</p><div class="orb-controls"><label for="orbTheme">AI 球主题</label><select id="orbTheme"><option value="blue">Quantum Blue</option><option value="violet">Nebula Purple</option><option value="emerald">Emerald Core</option><option value="gold">Solar Gold</option></select><label><input id="orbMotion" type="checkbox" checked> 动态光环</label></div><p id="orbPreferenceStatus" class="small" role="status"></p>
  <p>YOUR INTELLIGENCE. YOUR FUTURE.</p>
 </section>
 
@@ -286,5 +299,6 @@ el('secPrivacy').onclick=()=>{result('本地聊天记忆：'+(remember?'开启':
 el('secErase').onclick=()=>{if(sending)return result('请等待当前 AI 请求结束。');if(!confirm('关闭并删除本地聊天记忆及当前会话？其他任务、知识库及服务器数据不受影响。'))return;try{localStorage.removeItem('fx3-history');localStorage.removeItem('fx3-memory');remember=false;history=[];lastAnswer='';el('messages').replaceChildren();addMessage('你好！我是 FUTURE X AI。','bot');if(el('memoryToggle')&&el('memoryStatus'))renderMemory();result('本地聊天记忆已删除并关闭。其他数据未修改。');}catch(e){result('清理未完整完成：'+e.message);}};
 })();
 </script>
+<script>(function(){const hero=document.querySelector('.hero'),theme=document.getElementById('orbTheme'),motion=document.getElementById('orbMotion'),status=document.getElementById('orbPreferenceStatus');const allowed=['blue','violet','emerald','gold'];try{const p=JSON.parse(localStorage.getItem('fx88-orb')||'{}');if(p&&allowed.includes(p.theme))theme.value=p.theme;if(p&&typeof p.motion==='boolean')motion.checked=p.motion}catch(e){}function apply(save){hero.dataset.orb=theme.value;hero.dataset.motion=motion.checked?'on':'off';if(save){try{localStorage.setItem('fx88-orb',JSON.stringify({theme:theme.value,motion:motion.checked}));status.textContent='外观偏好已保存在本机。'}catch(e){status.textContent='外观已更新，但本机保存失败。'}}}theme.addEventListener('change',()=>apply(true));motion.addEventListener('change',()=>apply(true));apply(false)})();</script>
 </body>
 </html>
