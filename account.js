@@ -52,6 +52,19 @@
     get('accountShare').disabled=busy;
     get('accountProfile').textContent=session ? session.username+
       (Number.isSafeInteger(session.referrals)?' · '+t('referrals')+' '+session.referrals:'') : '';
+    renderReferral();
+  }
+  function referralLink(){const url=new URL(location.pathname,location.origin);url.searchParams.set('ref',session.invite);url.hash='account';return url.href}
+  function renderReferral(){
+    const link=get('fxMemberLink');if(!link)return;
+    const zh=get('lang').value;
+    const w=zh==='zh-Hant'?['個人推薦中心','專屬邀請連結','分享個人邀請','成功推薦：','推薦人數尚未確認','請手動複製連結']:zh==='zh-Hans'?['个人推荐中心','专属邀请链接','分享个人邀请','成功推荐：','推荐人数尚未确认','请手动复制链接']:['Personal referral center','Personal invitation link','Share personal invitation','Verified referrals: ','Referral count not verified','Copy the link manually'];
+    get('fxMemberTitle').textContent=w[0];get('fxMemberLabel').textContent=w[1];get('fxMemberNative').textContent=w[2];
+    link.value=session?referralLink():'';
+    get('fxMemberCount').textContent=session&&Number.isSafeInteger(session.referrals)&&session.referrals>=0?w[3]+session.referrals:w[4];
+    get('fxMemberNative').disabled=!session||busy;
+    get('fxMemberStatus').textContent='';
+    get('fxMemberNative').onclick=async()=>{if(!session||busy)return;const url=referralLink();try{if(navigator.share)await navigator.share({title:'FUTURE X AI',url});else{await navigator.clipboard.writeText(url);get('fxMemberStatus').textContent=t('copied')}}catch(e){if(e.name!=='AbortError'){link.focus();link.select();get('fxMemberStatus').textContent=w[5]}}};
   }
   async function request(url,body,token){
     const c=new AbortController(), timer=setTimeout(()=>c.abort(),15000);
