@@ -143,12 +143,21 @@ jobs:
             adb install dist/FUTURE-X-AI-Phase3-Test.apk
             adb shell am start -W -n com.miaofuteam.futurexai.phase3test20270101/com.miaofuteam.futurexai.MainActivity
             adb shell pidof com.miaofuteam.futurexai.phase3test20270101
-            bash -c 'for i in 1 2 3 4 5 6; do sleep 4; adb shell uiautomator dump /sdcard/fx6.xml || true; adb shell cat /sdcard/fx6.xml > ui.xml || true; if grep -Fq "会员中心" ui.xml && grep -Fq "com.miaofuteam.futurexai.phase3test20270101" ui.xml; then echo "Packaged membership UI visible"; adb exec-out screencap -p > commercial-phone-preview.png; test -s commercial-phone-preview.png; exit 0; fi; done; cat ui.xml; adb logcat -d -s AndroidRuntime ActivityManager chromium | tail -n 150; exit 1'
+            # Home is the new default. Verify actual UI, then tap the account tab to confirm membership.
+            bash -c 'for i in 1 2 3 4 5 6; do sleep 4; adb shell uiautomator dump /sdcard/fx6.xml || true; adb shell cat /sdcard/fx6.xml > ui.xml || true; if grep -Fq "开始对话" ui.xml && grep -Fq "查看所有工具" ui.xml && grep -Fq "com.miaofuteam.futurexai.phase3test20270101" ui.xml; then echo "Packaged home UI visible"; exit 0; fi; done; cat ui.xml; adb logcat -d -s AndroidRuntime ActivityManager chromium | tail -n 150; exit 1'
+            adb exec-out screencap -p > commercial-phone-preview.png
+            test -s commercial-phone-preview.png
+            python3 -c 'import re,subprocess,xml.etree.ElementTree as E; nodes=E.parse("ui.xml").iter("node"); n=next(n for n in nodes if n.get("text")=="我的" and n.get("package")=="com.miaofuteam.futurexai.phase3test20270101" and n.get("clickable")=="true"); x1,y1,x2,y2=map(int,re.findall(r"\d+",n.get("bounds"))); subprocess.run(["adb","shell","input","tap",str((x1+x2)//2),str((y1+y2)//2)],check=True)'
+            bash -c 'for i in 1 2 3 4 5 6; do sleep 3; adb shell uiautomator dump /sdcard/fx6.xml || true; adb shell cat /sdcard/fx6.xml > ui.xml || true; if grep -Fq "会员状态" ui.xml && grep -Fq "刷新会员" ui.xml && grep -Fq "com.miaofuteam.futurexai.phase3test20270101" ui.xml; then echo "Packaged account membership UI visible"; exit 0; fi; done; cat ui.xml; adb logcat -d -s AndroidRuntime ActivityManager chromium | tail -n 150; exit 1'
+            adb exec-out screencap -p > commercial-account-preview.png
+            test -s commercial-account-preview.png
       - uses: actions/upload-artifact@v4
         if: success()
         with:
           name: FUTURE-X-Commercial-Android-Screenshot
-          path: commercial-phone-preview.png
+          path: |
+            commercial-phone-preview.png
+            commercial-account-preview.png
           if-no-files-found: error
           retention-days: 7
 
