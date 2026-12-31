@@ -1,0 +1,15 @@
+# FUTURE X AI — Global website analytics (free)
+## Activate (one-time)
+1. Log in to the existing Cloudflare account: https://dash.cloudflare.com/.
+2. Open Web Analytics, choose Add a site, and enter hostname `miaofuteam-code.github.io` (GitHub Pages is not proxied through Cloudflare).
+3. Manage the site and copy the **public Web Analytics site token** from the provided beacon snippet. Never use a Cloudflare API token, password, or global account administrator token.
+4. Edit only the empty string in `analytics-config.js` with the 32-character hex site token. Commit to main and wait for the GitHub Pages deployment.
+5. Open https://miaofuteam-code.github.io/future-x-ai/global.html or the workspace at /future-x-ai/. Choose Allow analytics, use it normally and then leave the page. Check Cloudflare Web Analytics after data processing; filter by the /future-x-ai/ path so other projects on the same hostname are excluded. 
+6. Visit https://miaofuteam-code.github.io/future-x-ai/global-admin.html and use its Website Traffic link. Actual traffic reports require authenticated Cloudflare account access. The existing account statistics still require the existing administrator token and account backend.
+## Limits
+- Web Analytics is a free Cloudflare service. Do not activate any paid plan or paid add-on.
+- Collection is optional and off by default; Global Privacy Control / Do Not Track and URLs or referrers with query strings or fragments prevent loading. No analytics on the administrator page, offline Android assets, or any other origin.
+- Uses Cloudflare's official performance beacon only. No custom collection of chat content, account credentials, spreadsheets, or user identifiers. Declining reloads the page if the beacon was already active. Data already received is not undone.
+- Visits are not exact unique people, live concurrent users, AI inference counts, downloads, or payments. No historic website traffic is reconstructed. Data may be delayed or blocked by browser settings and excludes non-consenting users.
+- No change to AI backend, global accounts, membership/payment systems or Android build.
+Official setup: https://developers.cloudflare.com/web-analytics/get-started/
