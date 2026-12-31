@@ -38,6 +38,7 @@
     }
     if (inserted) return;
     const s = document.createElement("script");
+    s.type = "module";
     s.defer = true;
     s.src = "https://static.cloudflareinsights.com/beacon.min.js";
     s.dataset.cfBeacon = JSON.stringify({token: tok});
