@@ -57,6 +57,7 @@
     renderAchievements();
     renderTier();
     renderPoints();
+    renderDashboard();
   }
   function referralLink(){const url=new URL(location.pathname,location.origin);url.searchParams.set('ref',session.invite);url.hash='account';return url.href}
   function renderReferral(){
@@ -86,6 +87,17 @@
     get('fxRankStatus').textContent=rankingState==='loading'?w[6]:rankingState==='error'?w[5]:ranking?w[2]+(ranking.myRank??w[3]):w[4];
     const list=get('fxRankList');list.replaceChildren();
     if(session&&ranking&&rankingState==='')ranking.top.forEach((row,i)=>{const li=document.createElement('li');li.textContent=w[7]+row.referrals;list.appendChild(li)});
+  }
+  function renderDashboard(){
+    const root=get('fxDashboard');if(!root)return;
+    const lang=get('lang').value,l=lang==='zh-Hant'?1:lang==='zh-Hans'?2:0;
+    const labels=[['Member dashboard','智能會員控制台','智能会员控制台'],['Verified referrals','確認推薦','确认推荐'],['Growth points','成長積分','成长积分'],['Membership tier','會員等級','会员等级'],['Global rank','全球排名','全球排名'],['Last verified snapshot; refresh below.','上次確認的資料，請於下方更新。','上次确认的数据，请于下方更新。']];
+    ['fxDashTitle','fxDashRefLabel','fxDashPointsLabel','fxDashTierLabel','fxDashRankLabel','fxDashNote'].forEach((id,i)=>get(id).textContent=labels[i][l]);
+    const n=session&&referralChecked&&Number.isSafeInteger(session.referrals)&&session.referrals>=0?session.referrals:null;
+    get('fxDashRef').textContent=n===null?'—':n.toLocaleString(lang);
+    get('fxDashPoints').textContent=session?get('fxPointsValue').textContent:'—';
+    get('fxDashTier').textContent=session?get('fxTierName').textContent:'—';
+    get('fxDashRank').textContent=session&&ranking&&rankingState===''&&ranking.myRank!==null?String(ranking.myRank):'—';
   }
   function renderPoints(){
     const panel=get('fxPointsValue');if(!panel)return;
