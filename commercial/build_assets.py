@@ -50,4 +50,31 @@ for name in ("core7.js", "studio7.js", "studio7.css"):
 for name in ("finance-dual.html","finance-dual.css","finance-dual.js","finance-dual-ui.js","finance-xlsx.js","finance-vault.js","finance-insights.js"):
     (dst/name).write_bytes((root/name).read_bytes())
 (dst/'privacy.html').write_bytes((root/'commercial/privacy.html').read_bytes())
-print("Bundled existing orb, AI features, financial workbench and membership assets")
+# Debug-only overlay; release assets and the production endpoint are unchanged.
+stage=root/'commercial/android/app/src/debug/assets'
+stage.mkdir(parents=True,exist_ok=True)
+prod='https://future-x-ai-commercial.miaofuteam.workers.dev'
+test='https://future-x-ai-commercial-test.miaofuteam.workers.dev'
+for name in ('index.html','app.js','team.js','membership.js','privacy.html'):
+    content=(dst/name).read_text().replace(prod,test)
+    if name=='index.html':
+        content=content.replace('Commercial · 会员中心','Phase 3 Test · 会员中心').replace('<p id="member-tier">','<p class="small">独立测试 · 不收费 · 非正式会员</p><p id="member-tier">')
+        content=content.replace('<button id="member-buy">','<button id="member-buy" disabled>').replace('<button id="member-restore">','<button id="member-restore" disabled>').replace('<button id="member-manage">','<button id="member-manage" disabled>')
+        content=content.replace('<p class="small"><a href="privacy.html">','<p class="small">测试账户 ID（可交给管理员；不是恢复密钥）：</p><textarea id="stage-id" rows="2" readonly></textarea><p class="small"><a href="privacy.html">')
+    elif name=='privacy.html':
+        content=content.replace('<body>','<body><p>Phase 3 独立测试：请勿上传真实个人或财务资料。测试 Pro 不代表正式订阅；默认 AI 模拟，不调用模型。</p>',1)
+    elif name=='app.js':
+        content=content.replace("d.engine!=='Cloudflare Workers AI'","(d.mode!=='staging'||d.test?.enabled!==true)")
+        content=content.replace("Cloudflare Workers AI · 已收到回覆","测试后端 · 已收到回覆").replace("● AI CONNECTED","● 测试 AI 已连接")
+    elif name=='team.js':
+        content=content.replace('● AI CONNECTED','● 测试 AI 已连接')
+    elif name=='membership.js':
+        content=content.replace("resolveAccount();refresh();","resolveAccount();const active=epoch;crypto.subtle.digest('SHA-256',new TextEncoder().encode(secret)).then(b=>{if(active===epoch){const f=document.getElementById('stage-id');if(f)f.value=Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('')}});refresh();")
+        content=content.replace("d.billing?.enabled!==true","d.mode!=='staging'||d.test?.enabled!==true")
+        content=content.replace('商业后端尚未配置，未启动付款。离线工具仍可使用。','测试后端尚未配置；离线工具仍可使用。')
+        content=content.replace("if(!r.ok)throw Error('不可验证');","if(r.status===403){updateTier('等待管理员开通');setStatus('请将测试账户 ID 提供给管理员；不要分享恢复密钥。');return;}if(!r.ok||state.test!==true)throw Error('不可验证');")
+        content=content.replace("'Pro · 已验证':'免费 · 本地工具'","'测试 Pro · 已验证':'测试免费 · 本地工具'")
+        content=content.replace("'有效至 '+new Date(state.expiry).toLocaleString()","(state.realAI?'真实 AI 测试':'模拟 AI · 不调用模型')+' · 有效至 '+new Date(state.expiry).toLocaleString()").replace('高级 AI 功能需要有效订阅。实际价格由 Google Play 显示。','免费本地工具可用；测试 Pro 由管理员开通，不收费。')
+    (stage/name).write_text(content)
+print("Bundled production assets and isolated Phase 3 debug overlay")
+

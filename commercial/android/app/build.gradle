@@ -22,9 +22,10 @@ android {
    }
   }
  }
+ buildFeatures { buildConfig true }
  buildTypes {
-  debug { applicationIdSuffix '.phase2fix20270101'; versionNameSuffix '-phase2-test'; manifestPlaceholders = [appLabel: 'FUTURE X AI Phase 2 Test'] }
-  release { minifyEnabled false; if (signingFile) signingConfig signingConfigs.release }
+  debug { applicationIdSuffix '.phase3test20270101'; versionNameSuffix '-phase3-test'; manifestPlaceholders = [appLabel: 'FUTURE X AI Phase 3 Test']; buildConfigField 'String', 'MEMBERSHIP_API', '"https://future-x-ai-commercial-test.miaofuteam.workers.dev"' }
+  release { buildConfigField 'String', 'MEMBERSHIP_API', '"https://future-x-ai-commercial.miaofuteam.workers.dev"'; minifyEnabled false; if (signingFile) signingConfig signingConfigs.release }
  }
 }
 dependencies {
@@ -32,3 +33,4 @@ dependencies {
  implementation 'com.android.billingclient:billing:8.3.0'
  testImplementation 'junit:junit:4.13.2'
 }
+

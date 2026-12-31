@@ -21,7 +21,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 final class Membership {
- static final String API="https://future-x-ai-commercial.miaofuteam.workers.dev";
+ static final String API=BuildConfig.MEMBERSHIP_API;
  static final String PRODUCT="futurex_pro_monthly", PACKAGE="com.miaofuteam.futurexai";
  interface Events { void send(JSONObject object); }
  private final Activity activity;
@@ -166,3 +166,4 @@ final class Membership {
  }
  void close(){closed=true;billing.endConnection();executor.shutdownNow();}
 }
+
