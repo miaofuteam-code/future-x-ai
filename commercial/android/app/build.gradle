@@ -24,7 +24,7 @@ android {
  }
  buildFeatures { buildConfig true }
  buildTypes {
-  debug { applicationIdSuffix '.lunamemorytest20270101'; versionNameSuffix '-luna-memory-test'; manifestPlaceholders = [appLabel: 'FUTURE X LUNA Memory Test']; buildConfigField 'String', 'MEMBERSHIP_API', '"https://future-x-ai-commercial-test.miaofuteam.workers.dev"' }
+  debug { applicationIdSuffix '.lunapresencetest20270101'; versionNameSuffix '-luna-presence-test'; manifestPlaceholders = [appLabel: 'FUTURE X LUNA Presence Test']; buildConfigField 'String', 'MEMBERSHIP_API', '"https://future-x-ai-commercial-test.miaofuteam.workers.dev"' }
   release { buildConfigField 'String', 'MEMBERSHIP_API', '"https://future-x-ai-commercial.miaofuteam.workers.dev"'; minifyEnabled false; if (signingFile) signingConfig signingConfigs.release }
  }
 }

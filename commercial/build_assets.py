@@ -57,6 +57,7 @@ stage.mkdir(parents=True,exist_ok=True)
 (stage/'phase3-polish.css').write_bytes((root/'commercial/web/phase3-polish.css').read_bytes())
 (stage/'phase3-nav.js').write_bytes((root/'commercial/web/phase3-nav.js').read_bytes())
 (stage/'luna-memory.js').write_bytes((root/'commercial/web/luna-memory.js').read_bytes())
+(stage/'luna-presence.js').write_bytes((root/'commercial/web/luna-presence.js').read_bytes())
 for name in ('luna-portrait.svg','luna-hologram.svg','luna-realistic.webp','luna-brand.svg'):
     (stage/name).write_bytes((root/'commercial/web'/name).read_bytes())
 prod='https://future-x-ai-commercial.miaofuteam.workers.dev'
@@ -68,7 +69,7 @@ for name in ('index.html','app.js','team.js','membership.js','privacy.html'):
         content=content.replace('<button id="member-buy">','<button id="member-buy" disabled>').replace('<button id="member-restore">','<button id="member-restore" disabled>').replace('<button id="member-manage">','<button id="member-manage" disabled>')
         content=content.replace('<p class="small"><a href="privacy.html">','<p class="small">测试账户 ID（可交给管理员；不是恢复密钥）：</p><textarea id="stage-id" rows="2" readonly></textarea><p class="small"><a href="privacy.html">')
         content=enhance_stage_html(content).replace('<title>FUTURE X AI 6.0 Commercial</title>', '<title>FUTURE X AI · LUNA Edition</title>')
-        content=content.replace('</body>', '<script src="luna-memory.js"></script></body>', 1)
+        content=content.replace('</body>', '<script src="luna-memory.js"></script><script src="luna-presence.js"></script></body>', 1)
     elif name=='privacy.html':
         content=content.replace('<body>','<body><p>Phase 3 独立测试：请勿上传真实个人或财务资料。测试 Pro 不代表正式订阅；实际 AI 可能启用。长期记忆仅在本机保存，明确允许且勾选的内容会附加到聊天请求并由 Cloudflare AI 处理。</p>',1)
     elif name=='app.js':
@@ -89,6 +90,10 @@ for name in ('index.html','app.js','team.js','membership.js','privacy.html'):
         content=content.replace("if(!r.ok)throw Error('不可验证');","if(r.status===403){updateTier('等待管理员开通');setStatus('请将测试账户 ID 提供给管理员；不要分享恢复密钥。');return;}if(!r.ok||state.test!==true)throw Error('不可验证');")
         content=content.replace("'Pro · 已验证':'免费 · 本地工具'","'测试 Pro · 已验证':'测试免费 · 本地工具'")
         content=content.replace("'有效至 '+new Date(state.expiry).toLocaleString()","(state.realAI?'真实 AI 测试':'模拟 AI · 不调用模型')+' · 有效至 '+new Date(state.expiry).toLocaleString()").replace('高级 AI 功能需要有效订阅。实际价格由 Google Play 显示。','免费本地工具可用；测试 Pro 由管理员开通，不收费。')
+    if name in ('index.html','app.js','membership.js'):
+        phrases={'语音与对话设置':'語音與對話設定','语音语言':'語音語言','语音输入':'語音輸入','朗读回复':'朗讀回覆','清空对话':'清空對話','关闭':'關閉','你好，我是 Luna，你的 FUTURE X AI 助手。今天想完成什么？':'你好，我是 Luna，你的 FUTURE X AI 助手。今天想完成什麼？','请输入问题，系统将检查 Cloudflare AI 引擎。':'請輸入問題，系統將檢查 Cloudflare AI 引擎。','测试后端':'測試後端','输入你的问题':'輸入你的問題','首页':'首頁','常用功能':'常用功能','开始对话':'開始對話','专属助手':'專屬助手','你的 AI · 你的未来':'你的 AI · 你的未來','AI 团队':'AI 團隊','双流水对账':'雙流水對帳','任务中心':'任務中心','查看所有工具':'所有工具','会员状态':'會員狀態','订阅与账户管理':'訂閱與帳戶管理','测试账户 ID':'測試帳戶 ID','等待验证':'等待驗證','测试免费':'測試免費','测试 Pro':'測試 Pro','已验证':'已驗證','刷新会员':'刷新會員','恢复账户':'恢復帳戶','账户恢复密钥':'帳戶恢復密鑰','外观设置':'外觀設定','记忆与隐私':'記憶與隱私','内容舉報':'內容檢舉','等待管理员开通':'等待管理員開通','真实 AI 测试':'真實 AI 測試','模拟 AI':'模擬 AI','有效至':'有效至','未连接':'未連線','测试 AI 已连接':'測試 AI 已連線','连接失败：':'連線失敗：','已收到回覆':'已收到回覆','打开 AI 球':'打開 AI 球'}
+        for old,new in phrases.items():content=content.replace(old,new)
+        if name=='index.html': content=content.replace('<option value="zh-CN">中文</option>', '<option value="zh-TW">繁體中文</option><option value="zh-CN">简体中文</option>')
     (stage/name).write_text(content)
 print("Bundled production assets and isolated Phase 3 debug overlay")
 
