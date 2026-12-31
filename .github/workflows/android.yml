@@ -89,7 +89,9 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -dns-server 8.8.8.8,1.1.1.1
           script: |
+            adb shell dumpsys connectivity > connectivity.txt
             adb install dist/FUTURE-X-AI-25.0-preview.apk
             adb shell am start -W -n com.miaofuteam.futurexai.preview/com.miaofuteam.futurexai.MainActivity
             adb shell pidof com.miaofuteam.futurexai.preview
@@ -102,6 +104,7 @@ jobs:
           path: |
             ui.xml
             activity.txt
+            connectivity.txt
             logcat.txt
             screenshot.png
             live-index.html
