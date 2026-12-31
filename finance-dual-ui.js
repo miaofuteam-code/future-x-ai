@@ -85,6 +85,18 @@
     }
     $("rows").append(f);$("rowCount").textContent="显示 "+Math.min(arr.length,300)+" / "+arr.length+" 组记录。完整报告可导出。";
   }
+  function renderAudit(r){
+    const a=r.audit,t=a.totals,v=api.format;
+    const nums={pCredit:t.platform.credit,bCredit:t.bank.credit,creditDelta:a.creditDelta,pDebit:t.platform.debit,bDebit:t.bank.debit,debitDelta:a.debitDelta,pNet:r.pTotal,bNet:r.bTotal,auditNetDelta:a.netDelta};
+    for(const [id,n] of Object.entries(nums)){$(id).textContent=v(n);$(id).dataset.alert=String(id.toLowerCase().includes("delta")&&n!==0n)}
+    $("directionCount").textContent="平台：入金 "+t.platform.creditCount+" 笔、出款 "+t.platform.debitCount+" 笔、零金额 "+t.platform.zeroCount+" 笔；银行：入金 "+t.bank.creditCount+" 笔、出款 "+t.bank.debitCount+" 笔、零金额 "+t.bank.zeroCount+" 笔。";
+    $("offsetWarning").hidden=!a.offsetWarning;$("offsetWarning").textContent=a.offsetWarning?"注意：净额差额为零，但入金与出款仍各有差异，可能互相抵消。请分别复核。":"";
+    $("candidateSummary").textContent="单一对单一候选 "+a.unique+" 组；多笔同金额、无法确认唯一配对 "+a.ambiguous+" 组。";
+    $("candidateRows").replaceChildren();
+    const summarize=xs=>xs.slice(0,12).map(x=>x.ref+" (行 "+x.row+")").join("；")+(xs.length>12?"；另 "+(xs.length-12)+" 笔":"");
+    for(const g of a.candidates.slice(0,100)){const tr=document.createElement("tr");for(const value of [v(g.amount),summarize(g.platform),summarize(g.bank),g.kind==="unique"?"单一候选；需核实":"多笔同金额；无法唯一配对"]){const td=document.createElement("td");td.textContent=value;tr.append(td)}$("candidateRows").append(tr)}
+    $("candidateLimit").textContent=a.candidates.length?"显示 "+Math.min(a.candidates.length,100)+" / "+a.candidates.length+" 组；完整候选清单在 Excel 的 Candidates 工作表。":"没有符合条件的候选配对。";
+  }
   $("compare").onclick=()=>{
     if(!tables.p||!tables.b)return;
     invalidate();
@@ -95,6 +107,7 @@
       $("counts").replaceChildren();
       for(const [k,n] of Object.entries(r.counts)){const art=document.createElement("article"),span=document.createElement("span"),strong=document.createElement("strong");span.textContent=api.labels[k];strong.textContent=String(n);art.append(span,strong);$("counts").append(art)}
       $("reportNotice").textContent="平台 "+r.platformRows+" 笔、银行 "+r.bankRows+" 笔；排除平台 "+r.excludedP+" 笔、银行 "+r.excludedB+" 笔（重复或无效）。"+(r.excludedP+r.excludedB?"净金额仅包含可比记录，非全部流水总额。":"净金额包含所有有效单笔记录。");
+      renderAudit(r);
       $("filter").value="exceptions";$("report").hidden=false;renderRows();status("对账完成；请复核异常和排除记录。");
     }catch(e){status(e.message);}
   };
@@ -104,6 +117,12 @@
     $("pText").value="Reference,Amount\nA001,1000.00\nA002,100.00\nA003,50.00\nD001,10.00\nD001,12.00\nI001,abc";
     $("bText").value="Reference,Amount\nA001,1000.00\nA002,100.89\nB001,5.00\nD001,10.00\nI001,1.00";
     load("p");load("b");status("已载入模拟资料（A002 差额 0.89）。按开始对账体验。");
+  };
+  $("auditDemo").onclick=()=>{
+    epochs.p++;epochs.b++;$("pFile").value="";$("bFile").value="";
+    $("pText").value="Reference,Amount\nA001,100\nA002,-20\nP300,50\nP400,-10\nPAMB1,7\nPAMB2,7";
+    $("bText").value="Reference,Amount\nA001,110\nA002,-30\nB300,50\nB400,-10\nBAMB1,7\nBAMB2,7";
+    load("p");load("b");status("模拟：净额差异为零，入金与出款各差 10.00，并含候选配对。");
   };
   $("clear").onclick=()=>{for(const side of ["p","b"]){epochs[side]++;resetSource(side);tables[side]=null;$(side+"Text").value="";$(side+"File").value="";$(side+"Map").hidden=true;$(side+"Status").textContent="等待资料"}invalidate()};
   $("exportXlsx").onclick=async()=>{if(!result)return;const snapshot=result;$("exportXlsx").disabled=true;try{const data=await window.FXExcel.exportReport(snapshot);if(result!==snapshot)return;const url=URL.createObjectURL(new Blob([data],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})),a=document.createElement("a");a.href=url;a.download="FUTURE-X-Reconciliation.xlsx";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch(e){status("Excel 导出失败："+e.message)}finally{$("exportXlsx").disabled=false}};

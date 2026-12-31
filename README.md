@@ -1,4 +1,4 @@
-# FUTURE X AI 11.6 Excel Pro (web) / 6.0 Commercial
+# FUTURE X AI 11.7 Audit Pro (web) / 6.0 Commercial
 
 [Open FUTURE X AI](https://miaofuteam-code.github.io/future-x-ai/) · [Backend status](https://future-x-ai-core.miaofuteam.workers.dev/)
 
@@ -48,3 +48,6 @@ Two-ledger matching by exact reference and integer-cent amount, local duplicate 
 
 ## 11.6 Excel Pro
 Dual-ledger tool accepts ordinary unencrypted XLSX files directly in addition to CSV/TSV, supports selecting visible sheets and header rows, rejects formulas or Excel errors in mapped transaction fields, and exports a two-sheet XLSX report. See [Dual ledger reconciliation](FINANCE-DUAL.md).
+
+## 11.7 Audit Pro
+Independent credit and debit comparisons, zero-net offset warning, and same-signed-amount candidates for unmatched valid references. Candidate groups do not alter reconciliation status. Full Excel output includes a Candidates sheet. See [Dual ledger reconciliation](FINANCE-DUAL.md).

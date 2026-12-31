@@ -41,9 +41,12 @@ function workbookFiles(sheets){
   return files;
 }
 async function exportReport(result){
- const summary=[['Metric / 项目','Value / 数值'],['Platform rows',result.platformRows],['Bank rows',result.bankRows],['Excluded platform',result.excludedP],['Excluded bank',result.excludedB],['Platform comparable amount',result.pTotal],['Bank comparable amount',result.bTotal],['Bank minus platform',result.delta],...Object.entries(result.counts).map(([k,n])=>[window.FXDual.labels[k],n]),['Notice','Amounts with more than 15 significant digits are preserved as text. Excluded rows require manual review.']];
+ const a=result.audit,t=a.totals;
+ const summary=[['Metric / 项目','Value / 数值'],['Platform rows',result.platformRows],['Bank rows',result.bankRows],['Excluded platform',result.excludedP],['Excluded bank',result.excludedB],['Platform comparable amount',result.pTotal],['Bank comparable amount',result.bTotal],['Bank minus platform',result.delta],['Platform credit',t.platform.credit],['Bank credit',t.bank.credit],['Credit difference (bank - platform)',a.creditDelta],['Platform debit',t.platform.debit],['Bank debit',t.bank.debit],['Debit difference (bank - platform)',a.debitDelta],['Offset warning',a.offsetWarning?'Net is zero but credit and debit differences are nonzero':'No zero-net offset warning'],['Unique amount candidates',a.unique],['Ambiguous amount groups',a.ambiguous],...Object.entries(result.counts).map(([k,n])=>[window.FXDual.labels[k],n]),['Notice','Amounts with more than 15 significant digits are preserved as text. Excluded rows require manual review.']];
  const details=[['Reference','Status','Platform rows','Bank rows','Platform amount','Bank amount','Bank minus platform','Note'],...result.entries.map(x=>[x.ref,window.FXDual.labels[x.kind],x.p.map(y=>y.row).join(';'),x.b.map(y=>y.row).join(';'),x.pAmount,x.bAmount,x.delta,x.note])];
- return demoZip4(workbookFiles([{name:'Summary',rows:summary},{name:'Details',rows:details}]));
+ const candidates=[['Group','Signed amount','Candidate type','Platform count','Bank count','Side','Reference (text)','Source row','Review note']];
+ a.candidates.forEach((g,i)=>{for(const side of ['platform','bank'])for(const x of g[side])candidates.push([i+1,g.amount,g.kind==='unique'?'Single candidate on each side':'Ambiguous',g.platform.length,g.bank.length,side,x.ref,x.row,'Same amount only; not a confirmed match.'])});
+ return demoZip4(workbookFiles([{name:'Summary',rows:summary},{name:'Details',rows:details},{name:'Candidates',rows:candidates}]));
 }
 window.FXExcel={open:workbook4,toTable,exportReport,buildWorkbook:sheets=>demoZip4(workbookFiles(sheets))};
 })();

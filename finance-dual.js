@@ -66,6 +66,28 @@
       return out;
     });
   }
+  // Directional figures use only the same valid unique-reference groups as the net totals.
+  function audit(entries){
+    const totals={platform:{credit:0n,debit:0n,creditCount:0,debitCount:0,zeroCount:0},bank:{credit:0n,debit:0n,creditCount:0,debitCount:0,zeroCount:0}};
+    const add=(side,n)=>{if(n===null||n===undefined)return;if(n>0n){totals[side].credit+=n;totals[side].creditCount++}else if(n<0n){totals[side].debit-=n;totals[side].debitCount++}else totals[side].zeroCount++};
+    const groups=new Map();
+    for(const x of entries){
+      if(x.kind==="duplicate"||x.kind==="invalid")continue;
+      add("platform",x.pAmount);add("bank",x.bAmount);
+      // Amount equality alone is not proof of identity; include only clean one-sided references.
+      const side=x.kind==="missingBank"?"platform":x.kind==="missingPlatform"?"bank":null;
+      const amount=side==="platform"?x.pAmount:side==="bank"?x.bAmount:null;
+      if(!side||amount===null||amount===0n)continue;
+      const key=amount.toString();if(!groups.has(key))groups.set(key,{amount,platform:[],bank:[]});
+      groups.get(key)[side].push({ref:x.ref,row:(side==="platform"?x.p:x.b)[0].row});
+    }
+    const candidates=Array.from(groups.values()).filter(g=>g.platform.length&&g.bank.length).map(g=>({...g,kind:g.platform.length===1&&g.bank.length===1?"unique":"ambiguous"}));
+    candidates.sort((a,b)=>a.kind!==b.kind?(a.kind==="unique"?-1:1):a.amount===b.amount?0:a.amount>b.amount?-1:1);
+    const creditDelta=totals.bank.credit-totals.platform.credit,debitDelta=totals.bank.debit-totals.platform.debit;
+    const netDelta=creditDelta-debitDelta;
+    return {totals,creditDelta,debitDelta,netDelta,offsetWarning:netDelta===0n&&(creditDelta!==0n||debitDelta!==0n),
+      candidates,unique:candidates.filter(x=>x.kind==="unique").length,ambiguous:candidates.filter(x=>x.kind==="ambiguous").length};
+  }
   function reconcile(platform,bank){
     const maps=[new Map(),new Map()],entries=[];
     [platform,bank].forEach((rows,i)=>rows.forEach(x=>{
@@ -88,7 +110,7 @@
       entries.push({ref,kind,p,b,pAmount,bAmount,delta,note});
     }
     for(const x of entries){counts[x.kind]++;if(x.kind==="duplicate"||x.kind==="invalid"){excludedP+=x.p.length;excludedB+=x.b.length}}
-    return {entries,counts,pTotal,bTotal,delta:bTotal-pTotal,excludedP,excludedB,platformRows:platform.length,bankRows:bank.length};
+    return {entries,counts,pTotal,bTotal,delta:bTotal-pTotal,excludedP,excludedB,platformRows:platform.length,bankRows:bank.length,audit:audit(entries)};
   }
   function safeCell(value,protect=true){
     let s=String(value??"");
