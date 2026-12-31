@@ -72,6 +72,7 @@ jobs:
           node tests/finance-xlsx-ui.cjs
           node tests/finance-dual-audit.cjs
           node tests/finance-dual-multi.cjs
+          node tests/finance-dual-review.cjs
       - uses: actions/upload-artifact@v4
         if: success()
         with:

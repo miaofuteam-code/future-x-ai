@@ -147,6 +147,51 @@
     for(const x of entries){counts[x.kind]++;if(x.kind==="duplicate"||x.kind==="invalid"){excludedP+=x.p.length;excludedB+=x.b.length}}
     return {entries,counts,pTotal,bTotal,delta:bTotal-pTotal,excludedP,excludedB,platformRows:platform.length,bankRows:bank.length,audit:audit(entries),sources:bankSources(entries)};
   }
+  // Review priority is an explicit bookkeeping rule, not a fraud or credit-risk estimate.
+  const PRIORITY={high:"高优先 / High",medium:"一般复核 / Review",matched:"一致 / Matched"};
+  const abs=n=>n<0n?-n:n;
+  function buildReview(result,threshold=10000n,reviewed=new Set()){
+    if(typeof threshold!=="bigint"||threshold<0n)throw Error("门槛须为非负金额 / Use a nonnegative threshold");
+    const totals={high:0,medium:0,matched:0,reviewed:0,pending:0,unknown:0,absoluteDelta:0n};
+    const items=result.entries.map((entry,index)=>{
+      const absDelta=entry.delta===null?null:abs(entry.delta);let priority,reason;
+      if(entry.kind==="match"){priority="matched";reason="编号和金额一致 / Exact reference and amount";}
+      else if(entry.kind==="duplicate"||entry.kind==="invalid"){priority="high";reason="重复或无效记录，无法可靠量化 / Duplicate or invalid; unquantified";totals.unknown++}
+      else if(absDelta!==null&&absDelta>=threshold){priority="high";reason="绝对差额达到门槛 / Absolute difference meets threshold"}
+      else{priority="medium";reason="异常低于门槛 / Exception below threshold"}
+      const done=priority!=="matched"&&reviewed.has(index);totals[priority]++;
+      if(priority!=="matched"){if(done)totals.reviewed++;else totals.pending++;if(absDelta!==null)totals.absoluteDelta+=absDelta;}
+      return {entry,index,priority,reason,absDelta,reviewed:done};
+    });
+    return {items,threshold,totals};
+  }
+  function filterReview(review,opts={}){
+    const {status="exceptions",priority="all",source="all",query="",amount=null,reviewState="all",sort="priority"}=opts;
+    if(amount!==null&&(typeof amount!=="bigint"||amount<0n))throw Error("金额搜索须为非负金额 / Invalid amount search");
+    const q=String(query).trim().toLowerCase();
+    const arr=review.items.filter(x=>{
+      const e=x.entry;
+      if(status!=="all"&&(status==="exceptions"?e.kind==="match":e.kind!==status))return false;
+      if(priority!=="all"&&x.priority!==priority)return false;
+      if(source!=="all"&&(source==="no-bank"?e.b.length!==0:!e.b.some(r=>(r.source||"Bank 1")===source)))return false;
+      if(reviewState==="pending"&&(x.priority==="matched"||x.reviewed))return false;
+      if(reviewState==="reviewed"&&!x.reviewed)return false;
+      if(amount!==null&&![e.pAmount,e.bAmount,e.delta].some(n=>n!==null&&abs(n)===amount))return false;
+      if(q&&![e.ref,e.note,...e.b.map(sourceLocation),...e.p.map(r=>String(r.row))].some(v=>String(v).toLowerCase().includes(q)))return false;
+      return true;
+    });
+    const rank={high:2,medium:1,matched:0};
+    const compareDelta=(a,b)=>a.absDelta===b.absDelta?0:a.absDelta===null?1:b.absDelta===null?-1:a.absDelta>b.absDelta?-1:1;
+    if(sort==="amount")arr.sort((a,b)=>compareDelta(a,b)||a.index-b.index);
+    else if(sort==="priority")arr.sort((a,b)=>rank[b.priority]-rank[a.priority]||Number(a.reviewed)-Number(b.reviewed)||(a.absDelta===null&&b.absDelta!==null?-1:a.absDelta!==null&&b.absDelta===null?1:compareDelta(a,b))||a.index-b.index);
+    return arr;
+  }
+  function reviewRows(review,items=filterReview(review)){
+    return [["Reference","Reconciliation status","Review priority","Review status","Reason","Platform amount","Bank amount","Bank minus platform","Absolute difference","Platform rows","Bank source locations","Note","Review threshold"],...items.map(x=>{const e=x.entry;return [e.ref,ERR[e.kind],PRIORITY[x.priority],x.priority==="matched"?"Not applicable":x.reviewed?"Marked reviewed":"Pending",x.reason,e.pAmount,e.bAmount,e.delta,x.absDelta,e.p.map(r=>r.row).join(";"),e.b.map(sourceLocation).join(";"),e.note,review.threshold]})];
+  }
+  function exportReviewCSV(review,items,meta={}){
+    const rows=reviewRows(review,items).map((row,i)=>[...row,...(i?[meta.reportDate||"",meta.currency||""]:["Report date (user supplied)","Currency (user supplied)"])]);return "\uFEFF"+rows.map(row=>row.map(v=>typeof v==="bigint"?safeCell(format(v),false):safeCell(v)).join(",")).join("\r\n");
+  }
   function safeCell(value,protect=true){
     let s=String(value??"");
     if(protect&&/^[\s\u0000-\u001f]*[=+\-@]/.test(s))s="'"+s;
@@ -157,6 +202,6 @@
     const rows=result.entries.map(x=>[safeCell(x.ref),safeCell(ERR[x.kind]),safeCell(x.p.map(y=>y.row).join(";")),safeCell(x.b.map(y=>y.row).join(";")),safeCell(format(x.pAmount),false),safeCell(format(x.bAmount),false),safeCell(format(x.delta),false),safeCell(x.note),safeCell(x.b.map(sourceLocation).join(";"))].join(","));
     return "\uFEFF"+[header,...rows].join("\r\n");
   }
-  return {parse,cents,format,normalize,reconcile,exportCSV,combineBanks,sourceLocation,dailySnapshot,saveSnapshot,exportHistory,labels:ERR};
+  return {parse,cents,format,normalize,reconcile,exportCSV,combineBanks,sourceLocation,dailySnapshot,saveSnapshot,exportHistory,buildReview,filterReview,reviewRows,exportReviewCSV,priorities:PRIORITY,labels:ERR};
 });
 

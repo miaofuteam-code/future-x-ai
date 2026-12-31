@@ -1,9 +1,9 @@
 (function(){
   "use strict";
   const $=id=>document.getElementById(id),api=window.FXDual;
-  const tables={p:null,b:null},epochs={p:0,b:0},books={p:null,b:null},bookRows={p:null,b:null};let result=null,history=[];const bankSides=["b"],bankTemplate=$("bCard").cloneNode(true);const ready=()=>!!tables.p&&bankSides.every(side=>!!tables[side]);const status=t=>{$("runStatus").textContent=t};
+  const tables={p:null,b:null},epochs={p:0,b:0},books={p:null,b:null},bookRows={p:null,b:null};let result=null,history=[],threshold=10000n,reviewed=new Set(),page=0,filteredItems=[];const pageSize=100;const bankSides=["b"],bankTemplate=$("bCard").cloneNode(true);const ready=()=>!!tables.p&&bankSides.every(side=>!!tables[side]);const status=t=>{$("runStatus").textContent=t};
   const mapKeys=["Ref","Amount","Debit","Credit"];
-  function invalidate(){result=null;$("report").hidden=true;$("rows").replaceChildren();$("counts").replaceChildren();status(ready()?"栏位已读取，检查映射后开始对账。":"请先读取平台及所有已添加银行流水。");$("compare").disabled=!ready()}
+  function invalidate(){result=null;reviewed=new Set();page=0;filteredItems=[];$("report").hidden=true;$("rows").replaceChildren();$("counts").replaceChildren();status(ready()?"栏位已读取，检查映射后开始对账。":"请先读取平台及所有已添加银行流水。");$("compare").disabled=!ready()}
   function setOptions(side,key,header){
     const el=$(side+key);el.replaceChildren();
     header.forEach((name,i)=>{const opt=document.createElement("option");opt.value=String(i);opt.textContent=name+" [#"+(i+1)+"]";el.append(opt)});
@@ -107,18 +107,51 @@
   $("clearHistory").onclick=()=>{history=[];renderHistory()};
   function downloadText(text,file){const url=URL.createObjectURL(new Blob([text],{type:"text/csv;charset=utf-8"})),a=document.createElement("a");a.href=url;a.download=file;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
   $("exportHistory").onclick=()=>{if(history.length)downloadText(api.exportHistory(history),"FUTURE-X-Daily-History.csv")};
+  function renderReview(){
+    if(!result)return;
+    result.review=api.buildReview(result,threshold,reviewed);const t=result.review.totals;
+    for(const [id,n] of Object.entries({reviewHigh:t.high,reviewMedium:t.medium,reviewMatched:t.matched,reviewPending:t.pending}))$(id).textContent=String(n);
+    $("reviewProgress").max=Math.max(1,t.pending+t.reviewed);$("reviewProgress").value=t.reviewed;
+    $("reviewProgressLabel").textContent="已标记复核 "+t.reviewed+" / "+(t.pending+t.reviewed)+" 组异常。";
+    $("reviewGross").textContent="可量化异常的绝对差额合计 "+api.format(t.absoluteDelta)+(result.currency?" "+result.currency:"")+"；"+t.unknown+" 组重复或无效记录无法量化。此合计可能包含双方缺少记录，不是损失金额。";
+    $("thresholdStatus").textContent="当前门槛："+api.format(threshold)+(result.currency?" "+result.currency:"")+"；达到门槛的异常列为高优先。";
+    $("showHigh").disabled=t.high===0;
+  }
+  function options(){
+    const raw=$("searchAmount").value.trim(),amount=raw?api.cents(raw):null;
+    return {status:$("filter").value,priority:$("priorityFilter").value,source:$("sourceFilter").value,query:$("searchQuery").value,amount,reviewState:$("reviewFilter").value,sort:$("sortFilter").value};
+  }
+  function resetFilters(){
+    $("filter").value="exceptions";$("priorityFilter").value="all";$("sourceFilter").value="all";$("reviewFilter").value="all";$("sortFilter").value="priority";$("searchQuery").value="";$("searchAmount").value="";$("reviewFeedback").textContent="";page=0;
+  }
+  function setupReview(){
+    $("sourceFilter").replaceChildren();for(const [value,label] of [["all","所有来源"],["no-bank","没有银行对应记录"],...result.sources.map(x=>[x.source,x.source])]){const opt=document.createElement("option");opt.value=value;opt.textContent=label;$("sourceFilter").append(opt)}
+    $("reviewThreshold").value=api.format(threshold);resetFilters();renderReview();
+  }
   function renderRows(){
     if(!result)return;
-    const filter=$("filter").value,arr=result.entries.filter(x=>filter==="all"||(filter==="exceptions"?x.kind!=="match":x.kind===filter));
-    $("rows").replaceChildren();
-    const f=document.createDocumentFragment();
-    for(const x of arr.slice(0,300)){
-      const tr=document.createElement("tr");
+    let arr,error="";try{arr=api.filterReview(result.review,options());}catch(e){arr=[];error=e.message;}
+    filteredItems=arr;const totalPages=Math.max(1,Math.ceil(arr.length/pageSize));page=Math.max(0,Math.min(page,totalPages-1));const start=page*pageSize,visible=arr.slice(start,start+pageSize);
+    $("rows").replaceChildren();const f=document.createDocumentFragment();
+    for(const item of visible){const x=item.entry,tr=document.createElement("tr");
       for(const value of [x.ref||"—",api.labels[x.kind],api.format(x.pAmount)||"—",api.format(x.bAmount)||"—",api.format(x.delta)||"—",x.p.map(a=>a.row).join(", ")||"—",x.b.map(api.sourceLocation).join(", ")||"—",x.note||"—"]){const td=document.createElement("td");td.textContent=value;tr.append(td)}
-      f.append(tr);
+      const priority=document.createElement("td");priority.textContent=api.priorities[item.priority];priority.dataset.priority=item.priority;priority.title=item.reason;tr.append(priority);
+      const action=document.createElement("td");if(item.priority==="matched"){action.textContent="不适用"}else{const button=document.createElement("button");button.type="button";button.className="reviewAction";button.textContent=item.reviewed?"撤销复核":"标记已复核";button.setAttribute("aria-label",button.textContent+" "+(x.ref||"记录 "+(item.index+1)));button.onclick=()=>{
+        if(!result)return;if(reviewed.has(item.index))reviewed.delete(item.index);else reviewed.add(item.index);
+        $("reviewFeedback").textContent=(reviewed.has(item.index)?"已标记复核：":"已撤销复核：")+(x.ref||"记录 "+(item.index+1))+"。交易对账状态不变。";renderReview();renderRows();
+      };action.append(button)}tr.append(action);f.append(tr);
     }
-    $("rows").append(f);$("rowCount").textContent="显示 "+Math.min(arr.length,300)+" / "+arr.length+" 组记录。完整报告可导出。";
+    $("rows").append(f);
+    $("rowCount").textContent=error||(arr.length?"显示 "+(start+1)+"–"+(start+visible.length)+" / "+arr.length+" 组筛选记录。":"没有符合条件的记录。");
+    $("pageStatus").textContent=(page+1)+" / "+totalPages;$("previousPage").disabled=page===0;$("nextPage").disabled=page>=totalPages-1;$("exportFiltered").disabled=!arr.length;
   }
+  for(const id of ["filter","priorityFilter","sourceFilter","reviewFilter","sortFilter"])$(id).onchange=()=>{page=0;renderRows()};
+  for(const id of ["searchQuery","searchAmount"])$(id).oninput=()=>{page=0;renderRows()};
+  $("resetFilters").onclick=()=>{resetFilters();renderRows()};
+  $("previousPage").onclick=()=>{page--;renderRows()};$("nextPage").onclick=()=>{page++;renderRows()};
+  $("showHigh").onclick=()=>{resetFilters();$("priorityFilter").value="high";renderRows();$("searchTitle").scrollIntoView({block:"start"})};
+  $("applyThreshold").onclick=()=>{if(!result)return;try{const n=api.cents($("reviewThreshold").value);if(n<0n)throw Error("门槛须为非负金额");threshold=n;$("reviewThreshold").value=api.format(n);page=0;renderReview();renderRows()}catch(e){$("thresholdStatus").textContent=e.message+"；仍使用 "+api.format(threshold)+"。"}};
+  $("exportFiltered").onclick=()=>{if(result&&filteredItems.length)downloadText(api.exportReviewCSV(result.review,filteredItems,result),"FUTURE-X-Filtered-Review.csv")};
   function renderAudit(r){
     const a=r.audit,t=a.totals,v=api.format;
     const nums={pCreditTotal:t.platform.credit,bCreditTotal:t.bank.credit,creditDelta:a.creditDelta,pDebitTotal:t.platform.debit,bDebitTotal:t.bank.debit,debitDelta:a.debitDelta,pNet:r.pTotal,bNet:r.bTotal,auditNetDelta:a.netDelta};
@@ -145,11 +178,10 @@
       $("counts").replaceChildren();
       for(const [k,n] of Object.entries(r.counts)){const art=document.createElement("article"),span=document.createElement("span"),strong=document.createElement("strong");span.textContent=api.labels[k];strong.textContent=String(n);art.append(span,strong);$("counts").append(art)}
       $("reportNotice").textContent="平台 "+r.platformRows+" 笔、银行 "+r.bankRows+" 笔；排除平台 "+r.excludedP+" 笔、银行 "+r.excludedB+" 笔（重复或无效）。"+(r.excludedP+r.excludedB?"净金额仅包含可比记录，非全部流水总额。":"净金额包含所有有效单笔记录。");
-      renderAudit(r);renderSources(r);
-      $("filter").value="exceptions";$("report").hidden=false;renderRows();status("对账完成；请复核异常和排除记录。");
+      renderAudit(r);renderSources(r);setupReview();
+      $("report").hidden=false;renderRows();status("对账完成；请复核异常和排除记录。");
     }catch(e){result=null;$("report").hidden=true;status(e.message);}
   };
-  $("filter").onchange=renderRows;
   $("demo").onclick=()=>{
     clearExtra();$("reportDate").value="";$("reportCurrency").value="";
     epochs.p++;epochs.b++;$("pFile").value="";$("bFile").value="";

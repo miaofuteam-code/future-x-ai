@@ -1,4 +1,4 @@
-# FUTURE X AI 11.8 Multi-Bank Pro (web) / 6.0 Commercial
+# FUTURE X AI 11.9 Review Command Center (web) / 6.0 Commercial
 
 [Open FUTURE X AI](https://miaofuteam-code.github.io/future-x-ai/) · [Backend status](https://future-x-ai-core.miaofuteam.workers.dev/)
 
@@ -55,3 +55,6 @@ Independent credit and debit comparisons, zero-net offset warning, and same-sign
 
 ## 11.8 Multi-Bank Pro
 Up to five independently mapped bank inputs (10,000 combined records), cross-source duplicate exclusion, source locations and per-bank comparable totals. Daily report date and currency are user-supplied labels only; optional in-memory daily summary tracking (90 date/currency groups), CSV export, no scheduled bank retrieval or persistent storage. Excel report adds Bank Sources. See [Dual ledger reconciliation](FINANCE-DUAL.md).
+
+## 11.9 Review Command Center
+A bookkeeping review dashboard with explicit priority rules, a configurable absolute-difference threshold, search by reference/source/row/note and exact absolute amount, filters by status/source/priority/review state, three sort modes, pagination, full filtered CSV export, and session-only reversible manual review flags. The full XLSX adds Review Queue and summary counts. Flags do not change reconciliation results. Priority is not fraud detection or proof of loss. See [Dual ledger reconciliation](FINANCE-DUAL.md).
