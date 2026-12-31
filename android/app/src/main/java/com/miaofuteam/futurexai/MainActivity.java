@@ -110,6 +110,7 @@ public final class MainActivity extends Activity {
 
     private void loadHome() {
         errorPanel.setVisibility(View.GONE);
+        web.setVisibility(View.VISIBLE);
         progress.setVisibility(View.VISIBLE);
         web.loadUrl(NavigationPolicy.HOME);
     }
@@ -117,6 +118,8 @@ public final class MainActivity extends Activity {
     private void showError() {
         progress.setVisibility(View.GONE);
         errorPanel.setVisibility(View.VISIBLE);
+        errorPanel.bringToFront();
+        web.setVisibility(View.INVISIBLE);
     }
 
     @SuppressWarnings("SetJavaScriptEnabled")
