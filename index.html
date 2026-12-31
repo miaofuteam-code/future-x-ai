@@ -1,0 +1,121 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#07111f">
+<title>FUTURE X AI</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#07111f;color:white;
+ font-family:Arial,sans-serif;
+ min-height:100vh;
+}
+header{
+ padding:22px;display:flex;
+ justify-content:space-between;
+ border-bottom:1px solid #17415b;
+}
+.logo{color:#53e8ff;font-size:23px;
+ font-weight:bold;letter-spacing:3px}
+.status{color:#55e8a5;font-size:12px}
+main{max-width:850px;margin:auto;padding:22px}
+.hero{text-align:center;padding:35px 0}
+.hero h1{font-size:34px;letter-spacing:3px}
+.hero p{color:#91aabd}
+.orb{
+ width:135px;height:135px;border-radius:50%;
+ margin:30px auto;
+ display:grid;place-items:center;font-size:40px;
+ background:radial-gradient(circle at 35% 30%,
+ #dfffff,#24c5e9 25%,#07518b 65%,#07111f);
+ box-shadow:0 0 35px #13c8ff,0 0 90px #0876bd;
+ animation:float 3s ease-in-out infinite;
+}
+@keyframes float{50%{transform:translateY(-12px)}}
+h2{color:#a9ddeb;font-size:18px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{
+ background:#102a40;border:1px solid #1d5069;
+ border-radius:15px;padding:20px 12px;
+ color:white;text-align:left;cursor:pointer;
+}
+.card:active{background:#17415b}
+.emoji{font-size:26px}
+.card h3{font-size:15px}
+.card p{font-size:11px;color:#91aabd}
+.panel{
+ margin-top:25px;padding:20px;
+ background:#102238;border:1px solid #23617a;
+ border-radius:15px;
+}
+.panel h3{color:#55e8ff}
+footer{text-align:center;padding:30px;
+ color:#637e91;font-size:11px}
+@media(min-width:600px){
+ .grid{grid-template-columns:repeat(3,1fr)}
+}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo">FUTURE X</div>
+ <div class="status">● SYSTEM ONLINE</div>
+</header>
+<main>
+ <section class="hero">
+  <p>WELCOME TO THE FUTURE</p>
+  <h1>FUTURE X AI</h1>
+  <p>未来科技 · 智能工作 · 无限可能</p>
+  <div class="orb">✦</div>
+  <p>YOUR INTELLIGENCE. YOUR FUTURE.</p>
+ </section>
+ <h2>✦ AI 智能中心</h2>
+ <section class="grid">
+  <button class="card" onclick="openModule('AI 助手','智能对话功能即将接入')">
+   <div class="emoji">🤖</div>
+   <h3>AI 助手</h3><p>智能对话与问题解答</p>
+  </button>
+  <button class="card" onclick="openModule('AI 翻译','多语言翻译功能即将接入')">
+   <div class="emoji">🌐</div>
+   <h3>AI 翻译</h3><p>多语言即时翻译</p>
+  </button>
+  <button class="card" onclick="openModule('AI 财务','Excel 财务分析即将接入')">
+   <div class="emoji">📊</div>
+   <h3>AI 财务</h3><p>交易记录与数据分析</p>
+  </button>
+  <button class="card" onclick="openModule('AI 创作','创意工具即将接入')">
+   <div class="emoji">🎨</div>
+   <h3>AI 创作</h3><p>文案与创意设计</p>
+  </button>
+  <button class="card" onclick="openModule('AI 商业','商业助手即将接入')">
+   <div class="emoji">💼</div>
+   <h3>AI 商业</h3><p>商业文案与客服工具</p>
+  </button>
+  <button class="card" onclick="openModule('AI Orb','悬浮助手即将接入')">
+   <div class="emoji">🔮</div>
+   <h3>AI Orb</h3><p>未来智能悬浮助手</p>
+  </button>
+ </section>
+ <section class="panel" id="panel">
+  <h3>FUTURE X SYSTEM</h3>
+  <p>欢迎来到你的未来智能平台。</p>
+  <p>请选择一个功能开始探索。</p>
+ </section>
+</main>
+<footer>FUTURE X © 2026 · BUILD YOUR FUTURE</footer>
+<script>
+function openModule(name,description){
+ const panel=document.getElementById("panel");
+ panel.innerHTML="";
+ const title=document.createElement("h3");
+ title.textContent=name;
+ const detail=document.createElement("p");
+ detail.textContent=description;
+ panel.append(title,detail);
+}
+</script>
+</body>
+</html>
