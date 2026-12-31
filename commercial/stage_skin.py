@@ -99,9 +99,10 @@ def enhance_stage_html(html):
     assert voice
     chat = chat[:voice.start()] + folded('语音与对话设置',voice.group(0),'fx-stage-chat-options') + chat[voice.end():]
 
-    html = html.replace('<body>', '<body class="fx-stage-skin" data-fx-view="home">', 1)
+    splash = '<div class="luna-launch" id="lunaLaunch" aria-hidden="true"><div class="luna-launch-art"><i></i><img src="luna-brand.svg" alt=""></div><div class="luna-launch-title">FUTURE X <b>AI</b></div><div class="luna-launch-edition">L U N A &nbsp; E D I T I O N</div><p>Your AI. Your Future. Your Luna.</p></div>'
+    html = html.replace('<body>', '<body class="fx-stage-skin" data-fx-view="home">'+splash, 1)
     html = html.replace('</head>', '<link rel="stylesheet" href="phase3-polish.css">\n</head>', 1)
-    html = html.replace('<div class="logo">FUTURE X</div>', '<div class="logo"><span class="fx-stage-mark" aria-hidden="true">✦</span><span>FUTURE X <b>AI</b><small>LUNA Edition · Test</small></span></div>', 1)
+    html = html.replace('<div class="logo">FUTURE X</div>', '<div class="logo"><span class="fx-stage-mark" aria-hidden="true"><img src="luna-brand.svg" alt=""></span><span>FUTURE X <b>AI</b><small>LUNA Edition · Test</small></span></div>', 1)
     html = html.replace('<main>', '<main>' + screen('home',home,False) + screen('tools',tool_view) + screen('account',account_view) +
         screen('detail','<button type="button" class="fx-stage-back" onclick="fxNavBack()">← 返回</button>'+panel) + screen('chat',chat), 1)
     html = html.replace('</main>', '</main>' + nav,1)

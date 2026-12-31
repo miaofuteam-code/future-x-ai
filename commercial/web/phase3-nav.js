@@ -1,6 +1,14 @@
 'use strict';
 /* Local navigation only. No network, payments, storage or data changes. */
 (() => {
+  // Local, short visual transition; never waits for an API and cannot block input.
+  const splash=document.getElementById('lunaLaunch');
+  if(splash){
+    let seen=false;
+    try{seen=sessionStorage.getItem('fx-luna-launch-v1')==='1';sessionStorage.setItem('fx-luna-launch-v1','1')}catch{}
+    if(seen)splash.hidden=true;
+    else setTimeout(()=>{splash.hidden=true},950);
+  }
   const screens = [...document.querySelectorAll('[data-fx-screen]')];
   const nav = document.querySelector('.fx-stage-nav');
   const tabs = [...nav.querySelectorAll('[data-fx-go]')];

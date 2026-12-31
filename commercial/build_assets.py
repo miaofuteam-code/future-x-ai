@@ -56,7 +56,7 @@ stage=root/'commercial/android/app/src/debug/assets'
 stage.mkdir(parents=True,exist_ok=True)
 (stage/'phase3-polish.css').write_bytes((root/'commercial/web/phase3-polish.css').read_bytes())
 (stage/'phase3-nav.js').write_bytes((root/'commercial/web/phase3-nav.js').read_bytes())
-for name in ('luna-portrait.svg','luna-hologram.svg','luna-realistic.webp'):
+for name in ('luna-portrait.svg','luna-hologram.svg','luna-realistic.webp','luna-brand.svg'):
     (stage/name).write_bytes((root/'commercial/web'/name).read_bytes())
 prod='https://future-x-ai-commercial.miaofuteam.workers.dev'
 test='https://future-x-ai-commercial-test.miaofuteam.workers.dev'

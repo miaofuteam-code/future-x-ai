@@ -15,6 +15,7 @@ const pause=()=>new Promise(r=>setTimeout(r,150));
  assert.ok(!fs.readFileSync(path.join(src,'main/assets/index.html'),'utf8').includes('phase3-polish.css'));
  assert.ok(!fs.existsSync(path.join(src,'main/assets/luna-portrait.svg')));
  assert.ok(!fs.existsSync(path.join(src,'main/assets/luna-realistic.webp')));
+ assert.ok(!fs.existsSync(path.join(src,'main/assets/luna-brand.svg')));
  fs.mkdirSync(out,{recursive:true});
  const browser=await chromium.launch({headless:true,args:['--no-sandbox'],...(process.env.FX_TEST_CHROMIUM?{executablePath:process.env.FX_TEST_CHROMIUM}:{})});
  try{
@@ -31,7 +32,12 @@ const pause=()=>new Promise(r=>setTimeout(r,150));
     if(url.pathname==='/api/chat'){sent++;assert.equal(req.headers().authorization,'Bearer '+'a'.repeat(64));data={success:true,reply:'【测试模拟】界面和会员权限已通过。',simulated:true};}
     return route.fulfill({status:200,headers,contentType:'application/json',body:JSON.stringify(data)});
    });
-   await page.goto(`${base}/${path.basename(preview)}/index.html`);
+   await page.goto(`${base}/${path.basename(preview)}/index.html`,{waitUntil:'domcontentloaded'});
+   assert.equal(await page.locator('#lunaLaunch').count(),1);
+   assert.equal(await page.locator('#lunaLaunch img').getAttribute('src'),'luna-brand.svg');
+   if(width===412 && await page.locator('#lunaLaunch').isVisible())await page.screenshot({path:path.join(out,'FUTURE-X-LUNA-Launch.png')});
+   await page.locator('#lunaLaunch').waitFor({state:'hidden',timeout:5000});
+   assert.ok(await page.locator('.fx-stage-mark img').evaluate(img=>img.complete&&img.naturalWidth>0));
    await page.waitForFunction(()=>document.getElementById('member-tier').textContent.includes('测试免费'));
    await page.waitForFunction(()=>/^[a-f0-9]{64}$/.test(document.getElementById('stage-id').value));
    assert.equal(await page.locator('#member-buy').isDisabled(),true);

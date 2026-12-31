@@ -213,3 +213,19 @@
 .fx-stage-skin[data-luna-look="realistic"] .luna-chat-avatar img,.fx-stage-skin[data-luna-look="realistic"] .luna-account-banner img{object-position:center 42%;transform:none;object-fit:cover}
 .fx-stage-skin[data-luna-look="realistic"] .luna-visual::after{content:"";position:absolute;inset:12% 7% 19%;border-radius:50%;z-index:2;background:linear-gradient(125deg,transparent 30%,#a4eaff25 51%,transparent 66%);mix-blend-mode:screen;pointer-events:none;animation:lunaSweep 5s ease-in-out infinite}
 @media(prefers-reduced-motion:reduce){.fx-stage-skin[data-luna-look="realistic"] .luna-visual::after{animation:none}}
+
+/* Silver-blue LUNA identity, deliberately disconnected from network/AI health. */
+.fx-stage-skin .fx-stage-mark { border:1px solid #7195bd77;background:radial-gradient(circle,#1d3c5b,#0b1428);overflow:hidden; }
+.fx-stage-skin .fx-stage-mark img { width:48px;height:48px;max-width:none;display:block;transform:translate(-1px,-1px); }
+.luna-launch { position:fixed;inset:0;z-index:100;display:grid;align-content:center;justify-items:center;gap:9px;padding:22px;background:radial-gradient(ellipse at 50% 44%,#17344f 0%,#0b1428 44%,#080f1e 77%);color:#e4f5ff;text-align:center;pointer-events:none;animation:lunaLaunchSafety 1.3s step-end forwards; }
+.luna-launch[hidden]{display:none!important}
+.luna-launch-art{position:relative;display:grid;place-items:center;width:192px;height:192px;margin-bottom:5px}
+.luna-launch-art img{width:176px;height:176px;filter:drop-shadow(0 0 20px #74caff85);animation:lunaBrandReveal .55s ease-out both}
+.luna-launch-art i{position:absolute;inset:14px;border:1px solid #6ca9d47a;border-radius:50%;box-shadow:0 0 18px #8bdfff2c;transform:rotateX(48deg) rotateZ(-25deg)}
+.luna-launch-title{font-size:clamp(25px,8vw,40px);font-weight:780;letter-spacing:.09em;line-height:1.15}
+.luna-launch-title b{color:#9ceeff}
+.luna-launch-edition{font-size:11px;letter-spacing:.19em;color:#b2cce8;font-weight:670}
+.luna-launch p{margin:14px 0 0;font-size:12px;color:#9bb7d3}
+@keyframes lunaBrandReveal{from{opacity:.25;transform:scale(.87)}to{opacity:1;transform:scale(1)}}
+@keyframes lunaLaunchSafety{to{visibility:hidden;opacity:0}}
+@media(prefers-reduced-motion:reduce){.luna-launch-art img{animation:none}.luna-launch{animation:lunaLaunchSafety 1.3s step-end forwards}}
