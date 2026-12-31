@@ -9,9 +9,15 @@ export const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/=/
 const from64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 export function accountSecret(request){const m=/^Bearer ([a-f0-9]{64})$/.exec(request.headers.get("Authorization")||"");return m?.[1]||null}
 export function verifiedState(data,account,now=Date.now()){
- if(data?.externalAccountIdentifiers?.obfuscatedExternalAccountId!==account)return null;
+ if(typeof account!=="string"||!/^[a-f0-9]{64}$/.test(account)||data?.externalAccountIdentifiers?.obfuscatedExternalAccountId!==account)return null;
  if(!["SUBSCRIPTION_STATE_ACTIVE","SUBSCRIPTION_STATE_IN_GRACE_PERIOD","SUBSCRIPTION_STATE_CANCELED"].includes(data.subscriptionState))return null;
- const expiry=Math.max(0,...(data.lineItems||[]).filter(x=>x.productId===PRODUCT && x.offerDetails?.basePlanId==="monthly").map(x=>Date.parse(x.expiryTime)||0));
+ if(!Array.isArray(data.lineItems)||!Number.isFinite(now))return null;
+ let expiry=0;
+ for(const x of data.lineItems){
+  if(x?.productId!==PRODUCT||x.offerDetails?.basePlanId!=="monthly"||typeof x.expiryTime!=="string")continue;
+  const parsed=Date.parse(x.expiryTime);
+  if(Number.isFinite(parsed)&&parsed>expiry)expiry=parsed;
+ }
  if(expiry<=now)return null;
  if(!["ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED","ACKNOWLEDGEMENT_STATE_PENDING"].includes(data.acknowledgementState))return null;
  return {expiry,acknowledged:data.acknowledgementState==="ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED"};
