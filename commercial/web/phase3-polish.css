@@ -203,3 +203,13 @@
 .luna-look-controls small{font-size:11px;color:#a6bacf}
 @media(prefers-reduced-motion:reduce){.luna-depth i,.luna-visual::after{animation:none!important}}
 .fx-stage-skin .hero[data-motion="off"] .luna-depth i,.fx-stage-skin .hero[data-motion="off"] .luna-visual::after{animation:none}
+
+/* Photo-style Luna: original fictional character portrait cropped to the face.
+   Retain animated local holographic depth; the portrait itself is static. */
+.fx-stage-skin[data-luna-look="realistic"] .luna-depth{display:block;inset:3% -5% 14%;z-index:2;opacity:.72}
+.fx-stage-skin[data-luna-look="realistic"] .luna-portrait{width:92%;aspect-ratio:1/1.065;object-fit:cover;border-radius:48% 48% 38% 38%;border:1px solid #b4dfff96;box-shadow:0 0 22px #77caff74;mask-image:radial-gradient(ellipse 72% 72% at 50% 45%,#000 56%,#000d 75%,transparent 100%);filter:saturate(.9) brightness(1.04);isolation:isolate}
+.fx-stage-skin[data-luna-look="realistic"] .luna-visual .orb{z-index:3}
+.fx-stage-skin[data-luna-look="realistic"] .luna-state{z-index:4}
+.fx-stage-skin[data-luna-look="realistic"] .luna-chat-avatar img,.fx-stage-skin[data-luna-look="realistic"] .luna-account-banner img{object-position:center 42%;transform:none;object-fit:cover}
+.fx-stage-skin[data-luna-look="realistic"] .luna-visual::after{content:"";position:absolute;inset:12% 7% 19%;border-radius:50%;z-index:2;background:linear-gradient(125deg,transparent 30%,#a4eaff25 51%,transparent 66%);mix-blend-mode:screen;pointer-events:none;animation:lunaSweep 5s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.fx-stage-skin[data-luna-look="realistic"] .luna-visual::after{animation:none}}
