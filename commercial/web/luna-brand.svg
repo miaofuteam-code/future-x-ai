@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">
+<defs><radialGradient id="night" cx="50%" cy="43%" r="65%"><stop stop-color="#315c8d"/><stop offset="1" stop-color="#0b1428"/></radialGradient><linearGradient id="moon" x1=".08" y1=".1" x2=".85" y2="1"><stop stop-color="#f4fbff"/><stop offset=".5" stop-color="#9bc6ee"/><stop offset="1" stop-color="#4878b0"/></linearGradient></defs>
+<circle cx="54" cy="54" r="32" fill="url(#night)"/><circle cx="54" cy="54" r="30" fill="none" stroke="#35658d" stroke-width="1.4"/>
+<path d="M27 65C37 73 69 64 82 45C89 34 80 29 68 31M30 60C24 53 30 44 44 37" fill="none" stroke="#72d5f9" stroke-width="1.1"/>
+<path d="M63 29C44 24 30 38 30 55C30 73 44 84 59 81C71 79 79 72 82 64C72 69 61 66 54 59C44 48 48 35 63 29Z" fill="url(#moon)"/>
+<path d="M62 29C44 26 31 39 31 55C31 70 42 81 55 81" fill="none" stroke="#f3fcff" stroke-width=".9"/>
+<path d="M68 32L70.7 40.5L79 43L70.7 45.6L68 54L65.4 45.6L57 43L65.4 40.5Z" fill="#b8f6ff"/>
+<path d="M68 38L69.3 41.7L73 43L69.3 44.3L68 48L66.7 44.3L63 43L66.7 41.7Z" fill="#fff"/><circle cx="79" cy="59.5" r="1.5" fill="#a0f2ff"/>
+</svg>

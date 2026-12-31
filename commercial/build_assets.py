@@ -1,5 +1,6 @@
 from pathlib import Path
 import re
+from stage_skin import enhance_stage_html
 root=Path(__file__).resolve().parent.parent
 dst=root/'commercial/android/app/src/main/assets'
 dst.mkdir(parents=True,exist_ok=True)
@@ -11,8 +12,8 @@ assert 'analytics-config.js' not in html and './analytics.js' not in html
 html=re.sub(r'<!-- FX_PWA_HEAD_START -->.*?<!-- FX_PWA_HEAD_END -->', '', html, flags=re.S)
 html=re.sub(r'<!-- FX_PWA_PANEL_START -->.*?<!-- FX_PWA_PANEL_END -->', '', html, flags=re.S)
 assert 'pwa-install.js' not in html and 'manifest.webmanifest' not in html and 'fxInstallButton' not in html
-html=re.sub(r'<!-- FX_DUAL_WEB_START -->.*?<!-- FX_DUAL_WEB_END -->', '', html, flags=re.S)
-assert 'finance-dual.html' not in html
+# Package dual-ledger as local-only assets; no requests to the public site.
+assert 'finance-dual.html' in html
 # Keep the commercial product label independent of the daily-use website version.
 html=re.sub(r'<title>FUTURE X AI [^<]+</title>', '<title>FUTURE X AI 6.0 Commercial</title>', html, count=1)
 html=re.sub(r'<span class="version">[^<]+</span>', '<span class="version">6.0 Commercial</span>', html, count=1)
@@ -22,10 +23,19 @@ html=html.replace('<meta charset="UTF-8">','''<meta charset="UTF-8">
 panel='''<section class="panel" id="membership">
 <h2>Commercial · 会员中心</h2><p id="member-tier">等待验证</p>
 <p class="small" id="member-status" role="status">商业版 · 本地工具免费，AI 需要服务器验证会员。</p>
-<div class="tools"><button id="member-buy">订阅 Pro</button><button id="member-restore">恢复购买</button><button id="member-refresh">刷新会员</button></div>
-<div class="tools"><button id="member-key">账户恢复密钥</button><button id="member-import">恢复账户</button></div>
-<p class="small">请保管恢复密钥。未验证的购买、退款、到期或服务离线不会解锁 AI。付费功能尚未正式开放。</p>
-</section>'''
+<div class="tools"><button id="member-buy">订阅 Pro</button><button id="member-restore">恢复购买</button><button id="member-refresh">刷新会员</button><button id="member-manage">管理订阅</button></div>
+<div class="tools"><button id="member-key">账户恢复密钥</button><button id="member-import">恢复账户</button><button id="member-delete">删除账户 / Delete account</button></div>
+<p class="small"><a href="privacy.html">隐私政策及使用条款 / Privacy &amp; terms</a></p><p class="small">请保管恢复密钥。未验证的购买、退款、到期或服务离线不会解锁 AI。付费功能尚未正式开放。</p>
+</section>
+<section class="panel" id="fx-report">
+<h2>AI 内容舉報 / Report AI content</h2>
+<p class="small">仅在你确认时发送下方文字及类别。请先删除个人资料、凭证和财务数据；不会自动发送提示词或完整聊天。</p>
+<label for="report-category">原因 / Reason</label>
+<select id="report-category"><option value="harmful">不当或有害 / Harmful</option><option value="privacy">隐私 / Privacy</option><option value="misleading">误导 / Misleading</option><option value="other">其他 / Other</option></select>
+<label for="report-output">选择或修订要舉報的 AI 回复（最多 1500 字符）</label>
+<textarea id="report-output" rows="4" maxlength="1500" placeholder="最近 AI 回复可复制到此处"></textarea>
+<div class="tools"><button id="report-latest">载入最近回复 / Load latest</button><button id="report-send">提交舉報 / Submit</button></div>
+<p id="report-status" role="status" class="small">尚未提交。</p></section>'''
 assert '<main>' in html and '<script src="app.js?' in html
 html=html.replace('<main>','<main>'+panel,1).replace('<script src="app.js?', '<script src="membership.js"></script>\n<script src="app.js?',1)
 (dst/'index.html').write_text(html)
@@ -38,4 +48,45 @@ team=(root/'team.js').read_text().replace('health.version!=="5.0.0"','health.ver
 (dst/'membership.js').write_bytes((root/'commercial/web/membership.js').read_bytes())
 for name in ("core7.js", "studio7.js", "studio7.css"):
     (dst/name).write_bytes((root/name).read_bytes())
-print("Bundled existing orb, AI features, financial workbench and membership assets")
+for name in ("finance-dual.html","finance-dual.css","finance-dual.js","finance-dual-ui.js","finance-xlsx.js","finance-vault.js","finance-insights.js"):
+    (dst/name).write_bytes((root/name).read_bytes())
+(dst/'privacy.html').write_bytes((root/'commercial/privacy.html').read_bytes())
+# Debug-only overlay; release assets and the production endpoint are unchanged.
+stage=root/'commercial/android/app/src/debug/assets'
+stage.mkdir(parents=True,exist_ok=True)
+(stage/'phase3-polish.css').write_bytes((root/'commercial/web/phase3-polish.css').read_bytes())
+(stage/'phase3-nav.js').write_bytes((root/'commercial/web/phase3-nav.js').read_bytes())
+for name in ('luna-portrait.svg','luna-hologram.svg','luna-realistic.webp','luna-brand.svg'):
+    (stage/name).write_bytes((root/'commercial/web'/name).read_bytes())
+prod='https://future-x-ai-commercial.miaofuteam.workers.dev'
+test='https://future-x-ai-commercial-test.miaofuteam.workers.dev'
+for name in ('index.html','app.js','team.js','membership.js','privacy.html'):
+    content=(dst/name).read_text().replace(prod,test)
+    if name=='index.html':
+        content=content.replace('Commercial · 会员中心','Phase 3 Test · 会员中心').replace('<p id="member-tier">','<p class="small">独立测试 · 不收费 · 非正式会员</p><p id="member-tier">')
+        content=content.replace('<button id="member-buy">','<button id="member-buy" disabled>').replace('<button id="member-restore">','<button id="member-restore" disabled>').replace('<button id="member-manage">','<button id="member-manage" disabled>')
+        content=content.replace('<p class="small"><a href="privacy.html">','<p class="small">测试账户 ID（可交给管理员；不是恢复密钥）：</p><textarea id="stage-id" rows="2" readonly></textarea><p class="small"><a href="privacy.html">')
+        content=enhance_stage_html(content).replace('<title>FUTURE X AI 6.0 Commercial</title>', '<title>FUTURE X AI · LUNA Edition</title>')
+    elif name=='privacy.html':
+        content=content.replace('<body>','<body><p>Phase 3 独立测试：请勿上传真实个人或财务资料。测试 Pro 不代表正式订阅；默认 AI 模拟，不调用模型。</p>',1)
+    elif name=='app.js':
+        content=content.replace("d.engine!=='Cloudflare Workers AI'","(d.mode!=='staging'||d.test?.enabled!==true)")
+        content=content.replace("Cloudflare Workers AI · 已收到回覆","测试后端 · 已收到回覆").replace("● AI CONNECTED","● 测试 AI 已连接")
+        content=content.replace("+' · Cloudflare Workers AI'","+' · 测试后端'")
+        assert "$('chat').style.display='block';" in content and "function closeChat(){$('chat').style.display='none'}" in content and "p.append(content);p.scrollIntoView" in content
+        content=content.replace("$('chat').style.display='block';","fxNavOpen('chat');$('chat').style.display='block';",1)
+        content=content.replace("function closeChat(){$('chat').style.display='none'}","function closeChat(){$('chat').style.display='none';fxNavBack()}",1)
+        content=content.replace("p.append(content);p.scrollIntoView","p.append(content);fxNavOpen('detail');p.scrollIntoView",1)
+    elif name=='team.js':
+        content=content.replace('● AI CONNECTED','● 测试 AI 已连接')
+    elif name=='membership.js':
+        content=content.replace("resolveAccount();refresh();","resolveAccount();const active=epoch;const stageField=document.getElementById('stage-id');if(stageField)stageField.value='';crypto.subtle.digest('SHA-256',new TextEncoder().encode(secret)).then(b=>{if(active===epoch&&stageField)stageField.value=Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('')}).catch(()=>{if(active===epoch&&stageField)stageField.value='测试账户 ID 暂不可用，请重新打开应用';});refresh();")
+        content=content.replace("d.billing?.enabled!==true","d.mode!=='staging'||d.test?.enabled!==true")
+        content=content.replace("updateTier('未启用支付')","updateTier('测试后端未就绪')")
+        content=content.replace('商业后端尚未配置，未启动付款。离线工具仍可使用。','测试后端尚未配置；离线工具仍可使用。')
+        content=content.replace("if(!r.ok)throw Error('不可验证');","if(r.status===403){updateTier('等待管理员开通');setStatus('请将测试账户 ID 提供给管理员；不要分享恢复密钥。');return;}if(!r.ok||state.test!==true)throw Error('不可验证');")
+        content=content.replace("'Pro · 已验证':'免费 · 本地工具'","'测试 Pro · 已验证':'测试免费 · 本地工具'")
+        content=content.replace("'有效至 '+new Date(state.expiry).toLocaleString()","(state.realAI?'真实 AI 测试':'模拟 AI · 不调用模型')+' · 有效至 '+new Date(state.expiry).toLocaleString()").replace('高级 AI 功能需要有效订阅。实际价格由 Google Play 显示。','免费本地工具可用；测试 Pro 由管理员开通，不收费。')
+    (stage/name).write_text(content)
+print("Bundled production assets and isolated Phase 3 debug overlay")
+

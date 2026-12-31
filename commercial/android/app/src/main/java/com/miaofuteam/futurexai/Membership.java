@@ -21,7 +21,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 final class Membership {
- static final String API="https://future-x-ai-commercial.miaofuteam.workers.dev";
+ static final String API=BuildConfig.MEMBERSHIP_API;
  static final String PRODUCT="futurex_pro_monthly", PACKAGE="com.miaofuteam.futurexai";
  interface Events { void send(JSONObject object); }
  private final Activity activity;
@@ -35,8 +35,7 @@ final class Membership {
  Membership(Activity activity, Events events) {
   this.activity=activity;this.events=events;
   preferences=activity.getSharedPreferences("futurex_membership",0);
-  secret=preferences.getString("account",null);
-  if(secret==null||!secret.matches("[a-f0-9]{64}")){byte[] b=new byte[32];new SecureRandom().nextBytes(b);secret=hex(b);preferences.edit().putString("account",secret).commit();}
+  try{secret=AccountKeyStore.load(preferences);}catch(Exception e){secret=null;}
   billing=BillingClient.newBuilder(activity).setListener((result,purchases)->{
    if(result.getResponseCode()==BillingClient.BillingResponseCode.OK&&purchases!=null&&!purchases.isEmpty())verifyPurchases(purchases);
    else {busy=false;status(result.getResponseCode()==BillingClient.BillingResponseCode.USER_CANCELED?"购买已取消":"购买未完成，请使用恢复购买。");}
@@ -48,12 +47,13 @@ final class Membership {
  private void status(String text){send("status",text);}
  void action(String command){
   switch(command){
-   case "account": send("account",secret);break;
+   case "account": if(secret!=null)send("account",secret);else status("安全账户密钥不可用，请尝试恢复账户；支付已锁定。");break;
    case "recover": if(!busy)recovery();break;
    case "import": if(!busy)importAccount();break;
    case "buy": begin(true);break;
    case "restore": begin(false);break;
    case "manage": manageSubscription();break;
+   case "delete": deleteAccount();break;
    default: break;
   }
  }
@@ -67,14 +67,34 @@ final class Membership {
   }).show();
  }
  private void recovery(){
+  if(secret==null){status("安全账户密钥不可用");return;}
   TextView text=new TextView(activity);text.setText("这是你的账户恢复密钥，相当于密码。请私下备份，绝不要分享。卸载前必须保存，否则会员可能无法恢复。\n\n"+secret);text.setPadding(28,20,28,20);text.setTypeface(Typeface.MONOSPACE);
   new AlertDialog.Builder(activity).setTitle("账户恢复密钥").setView(text).setPositiveButton("关闭",null).show();
  }
  private void importAccount(){
   EditText input=new EditText(activity);input.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);
   new AlertDialog.Builder(activity).setTitle("恢复账户").setMessage("输入原账户恢复密钥。切换会覆盖当前设备的账户，请先备份现有密钥。").setView(input).setNegativeButton("取消",null).setPositiveButton("切换",(d,w)->{
-   String value=input.getText().toString().trim();if(!value.matches("[a-f0-9]{64}")){status("恢复密钥格式无效");return;}secret=value;preferences.edit().putString("account",secret).commit();send("account",secret);status("已切换账户，请刷新会员状态。");
+   String value=input.getText().toString().trim();if(!value.matches("[a-f0-9]{64}")){status("恢复密钥格式无效");return;}try{AccountKeyStore.save(preferences,value);secret=value;}catch(Exception e){status("无法安全保存密钥，账户未切换");return;}send("account",secret);status("已切换账户，请刷新会员状态。");
   }).show();
+ }
+ private void deleteAccount(){
+  if(closed||busy||secret==null){status("账户不可用或正在处理，请稍后重试。");return;}
+  new AlertDialog.Builder(activity).setTitle("永久删除此会员账户？")
+    .setMessage("删除服务器会员资料、用量记录与舉報，并清除此设备的聊天、笔记和本地加密存档。已导出的文件不会删除。删除不会取消 Google Play 自动续订或退款；请先在 Google Play 管理订阅。旧恢复密钥将失效至少90天。此操作不可逆。")
+    .setNegativeButton("取消",null).setPositiveButton("确认删除",(d,w)->{
+     if(closed||busy||secret==null)return;busy=true;String key=secret;status("正在请求服务器删除…");
+     executor.execute(()->{try{
+      JSONObject result=request("/account/delete","POST",new JSONObject().put("confirm","DELETE_ACCOUNT").put("subscriptionUnderstood",true),key);
+      if(!result.optBoolean("deleted",false))throw new Exception("Not confirmed");
+      activity.runOnUiThread(()->{
+       if(closed)return;
+       secret=null;
+       try{AccountKeyStore.clear(preferences);send("deleted","服务器已确认删除；本机资料将清除。Google Play 订阅须另行取消。");}
+       catch(Exception e){send("deleted","服务器已确认删除，但安全密钥清除失败；请在 Android 设置清除应用数据。");}
+       busy=false;
+      });
+     }catch(Exception e){activity.runOnUiThread(()->{busy=false;status("未能确认服务器删除：请重试。没有清除本机资料。");});}});
+    }).show();
  }
  private JSONObject request(String path,String method,JSONObject body,String key)throws Exception{
   HttpsURLConnection c=(HttpsURLConnection)new URL(API+path).openConnection();
@@ -87,6 +107,7 @@ final class Membership {
  }
  private void begin(boolean purchase){
   if(busy||closed)return;
+  if(secret==null){status("安全账户密钥不可用，未启动支付。");return;}
   if(!PACKAGE.equals(activity.getPackageName())){status("这是免费测试包，真实购买与恢复尚未启用。");return;}
   busy=true;status("正在检查会员服务…");String key=secret;
   executor.execute(()->{try{
@@ -133,7 +154,7 @@ final class Membership {
   billing.queryPurchasesAsync(QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.SUBS).build(),(r,list)->activity.runOnUiThread(()->{if(r.getResponseCode()==BillingClient.BillingResponseCode.OK&&!list.isEmpty())verifyPurchases(list);else{busy=false;status("没有可恢复的购买，或 Google Play 不可用");}}));
  }
  private void verifyPurchases(List<Purchase> list){
-  String key=secret;busy=true;status("正在服务器验证购买…");
+  String key=secret;if(key==null||closed)return;busy=true;status("正在服务器验证购买…");
   executor.execute(()->{
    boolean ok=false;
    for(Purchase p:list){if(!p.getProducts().contains(PRODUCT)||p.getPurchaseState()!=Purchase.PurchaseState.PURCHASED)continue;try{
@@ -145,3 +166,4 @@ final class Membership {
  }
  void close(){closed=true;billing.endConnection();executor.shutdownNow();}
 }
+

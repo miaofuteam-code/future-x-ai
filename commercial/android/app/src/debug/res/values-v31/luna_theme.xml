@@ -1,0 +1,9 @@
+<resources>
+    <style name="LunaTestTheme" parent="@style/AppTheme">
+        <item name="android:windowBackground">@color/luna_brand_night</item>
+        <item name="android:windowSplashScreenBackground">@color/luna_brand_night</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_luna_brand</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/luna_brand_night</item>
+        <item name="android:colorAccent">#A8EBFF</item>
+    </style>
+</resources>

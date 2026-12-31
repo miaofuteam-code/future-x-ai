@@ -105,7 +105,8 @@
   }
   $("saveDaily").onclick=()=>{if(!result)return;try{history=api.saveSnapshot(history,api.dailySnapshot(result,result.reportDate,result.currency));renderHistory();$("saveStatus").textContent="已加入 / 更新日汇总："+result.reportDate+" "+result.currency}catch(e){$("saveStatus").textContent=e.message}};
   $("clearHistory").onclick=()=>{history=[];renderHistory()};
-  function downloadText(text,file){const url=URL.createObjectURL(new Blob([text],{type:"text/csv;charset=utf-8"})),a=document.createElement("a");a.href=url;a.download=file;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+  function nativeSave(blob,name){if(!window.FutureXNative?.postMessage)return false;if(blob.size>8*1024*1024){alert("导出文件超过 8 MiB，请缩小报表。");return true;}const reader=new FileReader();reader.onload=()=>{const encoded=String(reader.result).split(",")[1];if(encoded)window.FutureXNative.postMessage(JSON.stringify({action:"saveFinance",name,base64:encoded}));};reader.onerror=()=>alert("导出读取失败");reader.readAsDataURL(blob);return true;}
+  function downloadText(text,file){if(nativeSave(new Blob([text],{type:'text/csv'}),file))return;const url=URL.createObjectURL(new Blob([text],{type:"text/csv;charset=utf-8"})),a=document.createElement("a");a.href=url;a.download=file;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
   $("exportHistory").onclick=()=>{if(history.length)downloadText(api.exportHistory(history),"FUTURE-X-Daily-History.csv")};
   function insightRows(){return insightDemo?insights.preview():history}
   function updateInsightExports(){const disabled=insightDemo||!activeInsight?.days;$("insightExportCsv").disabled=disabled;$("insightExportXlsx").disabled=disabled||insightExportBusy}
@@ -170,8 +171,8 @@
     const a=$("vaultPassword").value,b=$("vaultConfirm").value;$("vaultPassword").value="";$("vaultConfirm").value="";
     vault.checkPassword(a);if(encrypting&&a!==b)throw Error("两次密码不一致，请重新输入");return a;
   }
-  function downloadArchive(raw,name){const url=URL.createObjectURL(new Blob([raw],{type:"application/octet-stream"})),a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
-  function downloadBinary(bytes,name){const url=URL.createObjectURL(new Blob([bytes],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})),a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+  function downloadArchive(raw,name){if(nativeSave(new Blob([raw]),name))return;const url=URL.createObjectURL(new Blob([raw],{type:"application/octet-stream"})),a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+  function downloadBinary(bytes,name){if(nativeSave(new Blob([bytes]),name))return;const url=URL.createObjectURL(new Blob([bytes],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})),a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
   async function vaultOperation(message,fn){
     if(vaultBusy)return;vaultBusy=true;refreshVaultControls();$("vaultStatus").textContent=message;
     try{await fn()}catch(e){$("vaultStatus").textContent=e.message||"保险库操作失败"}finally{vaultBusy=false;refreshVaultControls()}
@@ -289,7 +290,7 @@
     for(const x of ["p",...bankSides])load(x);status("多银行模拟：A 差额 0.89，D 跨来源重复；按开始对账。");
   };
   $("clear").onclick=()=>{clearExtra();$("reportDate").value="";$("reportCurrency").value="";for(const side of ["p","b"]){epochs[side]++;resetSource(side);tables[side]=null;$(side+"Text").value="";$(side+"File").value="";$(side+"Map").hidden=true;$(side+"Status").textContent="等待资料"}invalidate()};
-  $("exportXlsx").onclick=async()=>{if(!result)return;const snapshot=result;$("exportXlsx").disabled=true;try{const data=await window.FXExcel.exportReport(snapshot);if(result!==snapshot)return;const url=URL.createObjectURL(new Blob([data],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})),a=document.createElement("a");a.href=url;a.download="FUTURE-X-Reconciliation.xlsx";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch(e){status("Excel 导出失败："+e.message)}finally{$("exportXlsx").disabled=false}};
-  $("export").onclick=()=>{if(!result)return;const blob=new Blob([api.exportCSV(result)],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="FUTURE-X-Reconciliation.csv";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+  $("exportXlsx").onclick=async()=>{if(!result)return;const snapshot=result;$("exportXlsx").disabled=true;try{const data=await window.FXExcel.exportReport(snapshot);if(result!==snapshot)return;if(nativeSave(new Blob([data]),"FUTURE-X-Reconciliation.xlsx"))return;const url=URL.createObjectURL(new Blob([data],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})),a=document.createElement("a");a.href=url;a.download="FUTURE-X-Reconciliation.xlsx";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch(e){status("Excel 导出失败："+e.message)}finally{$("exportXlsx").disabled=false}};
+  $("export").onclick=()=>{if(!result)return;const blob=new Blob([api.exportCSV(result)],{type:"text/csv;charset=utf-8"});if(nativeSave(blob,"FUTURE-X-Reconciliation.csv"))return;const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="FUTURE-X-Reconciliation.csv";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)};
 })();
 

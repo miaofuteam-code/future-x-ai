@@ -185,7 +185,8 @@ public final class MainActivity extends Activity {
                 String[] types = imageOnly
                     ? new String[]{"image/jpeg","image/png","image/webp"}
                     : new String[]{"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","text/csv","text/tab-separated-values","text/plain","application/octet-stream"};
-                intent.putExtra(Intent.EXTRA_MIME_TYPES, types);
+                if (NavigationPolicy.isFinancePage(web.getUrl())) types = new String[]{"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","text/csv","text/tab-separated-values","text/plain","application/octet-stream","application/zip"};
+                if (!NavigationPolicy.isFinancePage(web.getUrl())) intent.putExtra(Intent.EXTRA_MIME_TYPES, types);
                 try { startActivityForResult(intent, CHOOSE_FILE); }
                 catch (ActivityNotFoundException e) { pendingFile.onReceiveValue(null); pendingFile = null; toast("未找到文件选择器 / No file picker"); }
                 return true;
@@ -203,12 +204,13 @@ public final class MainActivity extends Activity {
     }
 
     private void handleNative(String payload) {
-        if (payload == null || payload.length() > MAX_EXPORT_BYTES + 8192) return;
+        if (payload == null || payload.length() > 12 * 1024 * 1024) return;
         try {
             JSONObject data = new JSONObject(payload);
             switch (data.optString("action")) {
-                case "membership": membership.action(data.optString("command")); break;
-                case "save": saveReport(data); break;
+                case "membership": if (NavigationPolicy.HOME.equals(web.getUrl())) membership.action(data.optString("command")); break;
+                case "saveFinance": if (NavigationPolicy.isFinancePage(web.getUrl())) saveFinance(data); break;
+                case "save": if (NavigationPolicy.HOME.equals(web.getUrl())) saveReport(data); break;
                 case "voice": voiceInput(data.optString("lang","zh-CN")); break;
                 case "speak": speak(data.optString("text"),data.optString("lang","zh-CN")); break;
                 default: break;
@@ -217,7 +219,25 @@ public final class MainActivity extends Activity {
     }
 
     private void emitMembership(JSONObject data) {
-        if(web==null || !NavigationPolicy.isTrustedPage(web.getUrl())) return;
+        if(web==null) return;
+        if("deleted".equals(data.optString("type"))){
+            // Deletion may finish after the user navigated to another bundled page.
+            pendingExport=null;
+            if(pendingFile!=null){pendingFile.onReceiveValue(null);pendingFile=null;}
+            if(tts!=null)tts.stop();
+            android.webkit.WebStorage.getInstance().deleteAllData();
+            web.clearCache(true);
+            if(NavigationPolicy.isTrustedPage(web.getUrl())){
+                web.evaluateJavascript("(function(){try{localStorage.clear();sessionStorage.clear();return true;}catch(e){return false;}})()", result->{
+                    if(isFinishing()||isDestroyed())return;
+                    loadHome();web.clearHistory();
+                    String message=data.optString("value")+("true".equals(result)?"":"\n本机清除未确认，请在 Android 设置中清除应用数据。");
+                    new android.app.AlertDialog.Builder(this).setTitle("账户删除 / Account deletion").setMessage(message).setPositiveButton("关闭",null).show();
+                });
+            }else{loadHome();toast(data.optString("value")+"：请在 Android 设置中确认清除本机资料。");}
+            return;
+        }
+        if(!NavigationPolicy.HOME.equals(web.getUrl())) return;
         web.evaluateJavascript("window.dispatchEvent(new CustomEvent('futurex-membership',{detail:JSON.parse("+JSONObject.quote(data.toString())+")}));",null);
     }
 
@@ -238,6 +258,21 @@ public final class MainActivity extends Activity {
         intent.putExtra(Intent.EXTRA_TITLE,name);
         try { startActivityForResult(intent,SAVE_FILE); }
         catch (ActivityNotFoundException e) { pendingExport = null; toast("未找到保存工具 / No document provider"); }
+    }
+
+    private void saveFinance(JSONObject data) {
+        String name=data.optString("name");
+        if (!NavigationPolicy.isSafeFinanceExportName(name) || pendingExport!=null) {toast("Invalid export / 导出无效");return;}
+        String raw=data.optString("base64");
+        if(raw.length()>11*1024*1024){toast("Export too large / 文件过大");return;}
+        byte[] bytes;
+        try{bytes=android.util.Base64.decode(raw,android.util.Base64.NO_WRAP);}catch(IllegalArgumentException e){toast("Invalid export");return;}
+        if(bytes.length==0||bytes.length>8*1024*1024){toast("Export too large / 文件过大");return;}
+        String type=name.endsWith(".xlsx")?"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":name.endsWith(".csv")?"text/csv":"application/octet-stream";
+        pendingExport=bytes;
+        Intent intent=new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);intent.setType(type);intent.putExtra(Intent.EXTRA_TITLE,name);
+        try{startActivityForResult(intent,SAVE_FILE);}catch(ActivityNotFoundException e){pendingExport=null;toast("No document provider");}
     }
 
     private String voiceLanguage(String lang) {
