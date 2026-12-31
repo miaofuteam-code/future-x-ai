@@ -61,9 +61,10 @@ jobs:
       - name: Package verified build artifacts
         run: |
           mkdir -p dist
-          cp commercial/android/app/build/outputs/apk/debug/app-debug.apk dist/FUTURE-X-AI-6.0-commercial-preview.apk
+          cp commercial/android/app/build/outputs/apk/debug/app-debug.apk dist/FUTURE-X-AI-Phase2-SideBySide.apk
           cp commercial/android/app/build/outputs/bundle/release/app-release.aab dist/FUTURE-X-AI-6.0-unsigned.aab
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose dist/FUTURE-X-AI-6.0-commercial-preview.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose dist/FUTURE-X-AI-Phase2-SideBySide.apk
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging dist/FUTURE-X-AI-Phase2-SideBySide.apk | grep -F "package: name='com.miaofuteam.futurexai.phase2fix20270101'"
           unzip -tq dist/FUTURE-X-AI-6.0-unsigned.aab
           unzip -l dist/FUTURE-X-AI-6.0-unsigned.aab | grep -F base/assets/membership.js
           unzip -l dist/FUTURE-X-AI-6.0-unsigned.aab | grep -F base/assets/finance-dual.html
@@ -136,10 +137,10 @@ jobs:
             adb shell input keyevent 82
             sleep 3
             adb logcat -c
-            adb install dist/FUTURE-X-AI-6.0-commercial-preview.apk
-            adb shell am start -W -n com.miaofuteam.futurexai.commercialpreview/com.miaofuteam.futurexai.MainActivity
-            adb shell pidof com.miaofuteam.futurexai.commercialpreview
-            bash -c 'for i in 1 2 3 4 5 6; do sleep 4; adb shell uiautomator dump /sdcard/fx6.xml || true; adb shell cat /sdcard/fx6.xml > ui.xml || true; if grep -Fq "会员中心" ui.xml && grep -Fq "com.miaofuteam.futurexai.commercialpreview" ui.xml; then echo "Packaged membership UI visible"; adb exec-out screencap -p > commercial-phone-preview.png; test -s commercial-phone-preview.png; exit 0; fi; done; cat ui.xml; adb logcat -d -s AndroidRuntime ActivityManager chromium | tail -n 150; exit 1'
+            adb install dist/FUTURE-X-AI-Phase2-SideBySide.apk
+            adb shell am start -W -n com.miaofuteam.futurexai.phase2fix20270101/com.miaofuteam.futurexai.MainActivity
+            adb shell pidof com.miaofuteam.futurexai.phase2fix20270101
+            bash -c 'for i in 1 2 3 4 5 6; do sleep 4; adb shell uiautomator dump /sdcard/fx6.xml || true; adb shell cat /sdcard/fx6.xml > ui.xml || true; if grep -Fq "会员中心" ui.xml && grep -Fq "com.miaofuteam.futurexai.phase2fix20270101" ui.xml; then echo "Packaged membership UI visible"; adb exec-out screencap -p > commercial-phone-preview.png; test -s commercial-phone-preview.png; exit 0; fi; done; cat ui.xml; adb logcat -d -s AndroidRuntime ActivityManager chromium | tail -n 150; exit 1'
       - uses: actions/upload-artifact@v4
         if: success()
         with:
