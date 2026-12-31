@@ -19,7 +19,9 @@ final class NavigationPolicy {
         if (!isTrustedOrigin(value)) return false;
         try {
             URI uri = new URI(value);
-            return "/future-x-ai/".equals(uri.getRawPath()) || "/future-x-ai/index.html".equals(uri.getRawPath());
+            return "/future-x-ai/".equals(uri.getRawPath()) || "/future-x-ai/index.html".equals(uri.getRawPath())
+                || "/future-x-ai/global.html".equals(uri.getRawPath())
+                || "/future-x-ai/finance-dual.html".equals(uri.getRawPath());
         } catch (Exception ignored) { return false; }
     }
 
