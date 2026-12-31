@@ -10,7 +10,7 @@ export default {async fetch(request,env){
  const url=new URL(request.url),origin=request.headers.get("Origin");
  if(origin&&origin!==ORIGIN)return json({error:"Origin not allowed"},403);
  if(request.method==="OPTIONS")return new Response(null,{status:204,headers});
- if(url.pathname==="/"&&request.method==="GET")return json({name:"FUTURE X AI",status:env.AI?"online":"binding_missing",version:"5.0.0",team:{enabled:!!env.TEAM_LIMIT,maxSpecialists:3,maxCalls:4},engine:"Cloudflare Workers AI",model:MODEL,visionModel:VISION},env.AI?200:503);
+ if(url.pathname==="/"&&request.method==="GET")return json({name:"FUTURE X AI",status:env.AI?"online":"binding_missing",version:"5.0.0",team:{enabled:!!env.TEAM_LIMIT,maxSpecialists:3,maxCalls:4,revision:"5.0.1"},engine:"Cloudflare Workers AI",model:MODEL,visionModel:VISION},env.AI?200:503);
  const vision=url.pathname==="/api/vision";
  if(url.pathname==="/api/team"&&request.method==="POST"){
   if(origin!==ORIGIN)return json({error:"Team requires the FUTURE X web origin"},403);
