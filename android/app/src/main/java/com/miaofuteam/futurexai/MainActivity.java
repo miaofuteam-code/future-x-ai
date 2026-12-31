@@ -104,6 +104,22 @@ public final class MainActivity extends Activity {
         button.setText("重新连接 / Retry");
         button.setOnClickListener(v -> loadHome());
         errorPanel.addView(button);
+        TextView offline = new TextView(this);
+        offline.setText("離線模式 / Offline mode\nAI 聊天及網頁工具需要網絡連線。\nAI chat and web tools require an internet connection.");
+        offline.setTextColor(Color.LTGRAY);
+        offline.setGravity(Gravity.CENTER);
+        offline.setPadding(0,dp(20),0,dp(12));
+        errorPanel.addView(offline);
+        Button settings = new Button(this);
+        settings.setText("網絡設定 / Network settings");
+        settings.setOnClickListener(v -> {
+            try {
+                startActivity(new android.content.Intent(android.provider.Settings.ACTION_WIRELESS_SETTINGS));
+            } catch (android.content.ActivityNotFoundException e) {
+                offline.setText("請從手機設定檢查網絡 / Check network in device settings.");
+            }
+        });
+        errorPanel.addView(settings);
         errorPanel.setVisibility(View.GONE);
         root.addView(errorPanel,new FrameLayout.LayoutParams(-1,-1));
     }
