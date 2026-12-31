@@ -56,6 +56,7 @@
     renderRanking();
     renderAchievements();
     renderTier();
+    renderPoints();
   }
   function referralLink(){const url=new URL(location.pathname,location.origin);url.searchParams.set('ref',session.invite);url.hash='account';return url.href}
   function renderReferral(){
@@ -85,6 +86,14 @@
     get('fxRankStatus').textContent=rankingState==='loading'?w[6]:rankingState==='error'?w[5]:ranking?w[2]+(ranking.myRank??w[3]):w[4];
     const list=get('fxRankList');list.replaceChildren();
     if(session&&ranking&&rankingState==='')ranking.top.forEach((row,i)=>{const li=document.createElement('li');li.textContent=w[7]+row.referrals;list.appendChild(li)});
+  }
+  function renderPoints(){
+    const panel=get('fxPointsValue');if(!panel)return;
+    const lang=get('lang').value,l=lang==='zh-Hant'?1:lang==='zh-Hans'?2:0;
+    const labels=[['X Points · Growth score','X Points · 成長積分','X Points · 成长积分'],['100 points per verified referral','每次確認推薦計 100 積分','每次确认推荐计 100 积分'],['Awaiting verified data','等待確認數據','等待确认数据'],['Calculated from last verified referral count. No cash value, transfer or redemption.','依上次確認推薦人數計算，無現金價值，不可轉讓或兌換。','依上次确认推荐人数计算，无现金价值，不可转让或兑换。']];
+    const n=session&&referralChecked&&Number.isSafeInteger(session.referrals)&&session.referrals>=0&&Number.isSafeInteger(session.referrals*100)?session.referrals:null;
+    get('fxPointsTitle').textContent=labels[0][l];panel.textContent=n===null?'—':(n*100).toLocaleString(lang);
+    get('fxPointsRule').textContent=n===null?labels[2][l]:labels[1][l];get('fxPointsNote').textContent=labels[3][l];
   }
   function renderTier(){
     const panel=get('fxTierName');if(!panel)return;
