@@ -1,7 +1,7 @@
 (function(){
   "use strict";
   const $=id=>document.getElementById(id),api=window.FXDual,vault=window.FXVault,insights=window.FXInsights;
-  const tables={p:null,b:null},epochs={p:0,b:0},books={p:null,b:null},bookRows={p:null,b:null};let result=null,history=[],templates=[],vaultBusy=false,insightDemo=false,activeInsight=null,insightExportBusy=false,threshold=10000n,reviewed=new Set(),page=0,filteredItems=[];const pageSize=100;const bankSides=["b"],bankTemplate=$("bCard").cloneNode(true);const ready=()=>!!tables.p&&bankSides.every(side=>!!tables[side]);const status=t=>{$("runStatus").textContent=t};
+  const tables={p:null,b:null},epochs={p:0,b:0},books={p:null,b:null},bookRows={p:null,b:null};let batchDemo=false,result=null,history=[],templates=[],vaultBusy=false,insightDemo=false,activeInsight=null,insightExportBusy=false,threshold=10000n,reviewed=new Set(),page=0,filteredItems=[];const pageSize=100;const bankSides=["b"],bankTemplate=$("bCard").cloneNode(true);const ready=()=>!!tables.p&&bankSides.every(side=>!!tables[side]);const status=t=>{$("runStatus").textContent=t};
   const mapKeys=["Ref","Amount","Debit","Credit"];
   function invalidate(){result=null;reviewed=new Set();page=0;filteredItems=[];$("report").hidden=true;$("rows").replaceChildren();$("counts").replaceChildren();status(ready()?"栏位已读取，检查映射后开始对账。":"请先读取平台及所有已添加银行流水。");$("compare").disabled=!ready();refreshVaultControls()}
   function setOptions(side,key,header){
@@ -249,6 +249,20 @@
     for(const g of a.candidates.slice(0,100)){const tr=document.createElement("tr");for(const value of [v(g.amount),summarize(g.platform),summarize(g.bank),g.kind==="unique"?"单一候选；需核实":"多笔同金额；无法唯一配对"]){const td=document.createElement("td");td.textContent=value;tr.append(td)}$("candidateRows").append(tr)}
     $("candidateLimit").textContent=a.candidates.length?"显示 "+Math.min(a.candidates.length,100)+" / "+a.candidates.length+" 组；完整候选清单在 Excel 的 Candidates 工作表。":"没有符合条件的候选配对。";
   }
+  function renderSettlement(r){
+    const checks=api.settlementChecks(r);r.settlementChecks=checks;
+    $("settlementSummary").textContent="淨額相同待核實 "+checks.exact+" 組；批次差額 "+checks.differences+" 組。原本重複及排除狀態維持不變。";
+    $("settlementRows").replaceChildren();
+    for(const x of checks.groups.slice(0,100)){
+      const tr=document.createElement("tr");
+      for(const v of [x.ref,x.p.length,x.b.length,api.format(x.platformNet),api.format(x.bankNet),api.format(x.delta),x.kind==="candidate"?"待核實，非已匹配":"差額待核實"]){const td=document.createElement("td");td.textContent=v;tr.append(td)}
+      $("settlementRows").append(tr);
+    }
+    $("settlementPanel").open=batchDemo;batchDemo=false;
+    $("settlementLimit").textContent=checks.groups.length?"顯示 "+Math.min(checks.groups.length,100)+" / "+checks.groups.length+" 組；CSV 包含完整清單及來源行號。":"沒有符合檢查條件的批次；其他重複或無效資料仍須人工核實。";
+    $("exportSettlement").disabled=!checks.groups.length;
+  }
+  $("exportSettlement").onclick=()=>{if(result?.settlementChecks?.groups.length)downloadText(api.exportSettlementCSV(result.settlementChecks,result),"FUTURE-X-Settlement-Review.csv")};
   $("compare").onclick=()=>{
     if(!ready())return;
     invalidate();
@@ -263,7 +277,7 @@
       $("counts").replaceChildren();
       for(const [k,n] of Object.entries(r.counts)){const art=document.createElement("article"),span=document.createElement("span"),strong=document.createElement("strong");span.textContent=api.labels[k];strong.textContent=String(n);art.append(span,strong);$("counts").append(art)}
       $("reportNotice").textContent="平台 "+r.platformRows+" 笔、银行 "+r.bankRows+" 笔；排除平台 "+r.excludedP+" 笔、银行 "+r.excludedB+" 笔（重复或无效）。"+(r.excludedP+r.excludedB?"净金额仅包含可比记录，非全部流水总额。":"净金额包含所有有效单笔记录。");
-      renderAudit(r);renderSources(r);setupReview();
+      renderAudit(r);renderSources(r);renderSettlement(r);setupReview();
       $("report").hidden=false;renderRows();refreshVaultControls();status("对账完成；请复核异常和排除记录。");
     }catch(e){result=null;$("report").hidden=true;refreshVaultControls();status(e.message);}
   };
@@ -288,6 +302,13 @@
     $("bText").value="Reference,Amount\nA,100.89\nD,10.00";
     $(side+"Text").value="Reference,Debit,Credit\nB,25.00,\nC,,50.00\nD,,10.00";
     for(const x of ["p",...bankSides])load(x);status("多银行模拟：A 差额 0.89，D 跨来源重复；按开始对账。");
+  };
+  $("settlementDemo").onclick=()=>{
+    clearExtra();$("bName").value="Sample Bank";$("reportDate").value="2027-01-01";$("reportCurrency").value="MYR";
+    for(const x of ["p","b"])$(x+"File").value="";
+    $("pText").value="Reference,Amount,Type\nBATCH-01,100,Sale\nBATCH-01,50,Sale\nBATCH-01,-3.11,Fee\nBATCH-01,-10,Refund\nBATCH-02,100,Sale\nBATCH-02,-10,Refund";
+    $("bText").value="Reference,Amount\nBATCH-01,136.89\nBATCH-02,89.11";
+    load("p");load("b");batchDemo=true;$("compare").click();$("settlementTitle").scrollIntoView({block:"start"});
   };
   $("clear").onclick=()=>{clearExtra();$("reportDate").value="";$("reportCurrency").value="";for(const side of ["p","b"]){epochs[side]++;resetSource(side);tables[side]=null;$(side+"Text").value="";$(side+"File").value="";$(side+"Map").hidden=true;$(side+"Status").textContent="等待资料"}invalidate()};
   $("exportXlsx").onclick=async()=>{if(!result)return;const snapshot=result;$("exportXlsx").disabled=true;try{const data=await window.FXExcel.exportReport(snapshot);if(result!==snapshot)return;if(nativeSave(new Blob([data]),"FUTURE-X-Reconciliation.xlsx"))return;const url=URL.createObjectURL(new Blob([data],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})),a=document.createElement("a");a.href=url;a.download="FUTURE-X-Reconciliation.xlsx";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch(e){status("Excel 导出失败："+e.message)}finally{$("exportXlsx").disabled=false}};

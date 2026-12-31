@@ -147,6 +147,30 @@
     for(const x of entries){counts[x.kind]++;if(x.kind==="duplicate"||x.kind==="invalid"){excludedP+=x.p.length;excludedB+=x.b.length}}
     return {entries,counts,pTotal,bTotal,delta:bTotal-pTotal,excludedP,excludedB,platformRows:platform.length,bankRows:bank.length,audit:audit(entries),sources:bankSources(entries)};
   }
+  // Repeated *mapped settlement IDs* may represent a payout batch, not a duplicate.
+  // Never change original reconciliation totals, statuses or exclusions. Only flag one-to-many
+  // groups that can be inspected with the original settlement report. No fuzzy subset matching.
+  function settlementChecks(result){
+    const groups=[];
+    const sum=rows=>rows.reduce((n,r)=>n+r.amount,0n);
+    const valid=rows=>rows.every(r=>!r.error&&typeof r.amount==="bigint");
+    for(const e of result.entries){
+      if(e.kind!=="duplicate"||!e.ref||!e.p.length||!e.b.length||(e.p.length>1&&e.b.length>1))continue;
+      if(!valid(e.p)||!valid(e.b))continue;
+      // Treat repeated bank rows across multiple banks as unresolved, not a split payout.
+      if(new Set(e.b.map(r=>r.source||"Bank 1")).size!==1)continue;
+      const platformNet=sum(e.p),bankNet=sum(e.b),delta=bankNet-platformNet;
+      // An all-zero bank payment is not evidence of settlement.
+      if(bankNet===0n&&platformNet===0n)continue;
+      groups.push({ref:e.ref,p:e.p,b:e.b,platformNet,bankNet,delta,kind:delta===0n?"candidate":"difference"});
+    }
+    return {groups,exact:groups.filter(x=>x.kind==="candidate").length,differences:groups.filter(x=>x.kind==="difference").length};
+  }
+  function exportSettlementCSV(checks,meta={}){
+    const head=["Mapped settlement reference","Review status (unconfirmed)","Platform rows","Bank rows","Platform net","Bank net","Bank minus platform","Report date (user supplied)","Currency (user supplied)"];
+    const rows=checks.groups.map(x=>[safeCell(x.ref),safeCell(x.kind==="candidate"?"Equal net; verify original documents":"Net difference; verify original documents"),safeCell(x.p.map(r=>r.row).join(";")),safeCell(x.b.map(sourceLocation).join(";")),safeCell(format(x.platformNet),false),safeCell(format(x.bankNet),false),safeCell(format(x.delta),false),safeCell(meta.reportDate||""),safeCell(meta.currency||"")]);
+    return "\uFEFF"+[head.map(x=>safeCell(x)),...rows].map(x=>x.join(",")).join("\r\n");
+  }
   // Review priority is an explicit bookkeeping rule, not a fraud or credit-risk estimate.
   const PRIORITY={high:"高优先 / High",medium:"一般复核 / Review",matched:"一致 / Matched"};
   const abs=n=>n<0n?-n:n;
@@ -202,6 +226,6 @@
     const rows=result.entries.map(x=>[safeCell(x.ref),safeCell(ERR[x.kind]),safeCell(x.p.map(y=>y.row).join(";")),safeCell(x.b.map(y=>y.row).join(";")),safeCell(format(x.pAmount),false),safeCell(format(x.bAmount),false),safeCell(format(x.delta),false),safeCell(x.note),safeCell(x.b.map(sourceLocation).join(";"))].join(","));
     return "\uFEFF"+[header,...rows].join("\r\n");
   }
-  return {parse,cents,format,normalize,reconcile,exportCSV,combineBanks,sourceLocation,dailySnapshot,saveSnapshot,exportHistory,buildReview,filterReview,reviewRows,exportReviewCSV,priorities:PRIORITY,labels:ERR};
+  return {parse,cents,format,normalize,reconcile,exportCSV,settlementChecks,exportSettlementCSV,combineBanks,sourceLocation,dailySnapshot,saveSnapshot,exportHistory,buildReview,filterReview,reviewRows,exportReviewCSV,priorities:PRIORITY,labels:ERR};
 });
 
