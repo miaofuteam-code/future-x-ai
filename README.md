@@ -28,3 +28,7 @@ Existing Worker `future-x-ai-core` is built from main using `npx wrangler deploy
 ## Limits
 
 Not a bank integration, native Android overlay, accounting audit, autonomous agent, cloud-synced ledger or live web search. The Excel parser does not evaluate formulas, support legacy .xls, password-protected sheets, or recognize arbitrary layouts and currencies automatically. The public AI endpoint lacks authenticated access and robust quota abuse prevention; require access controls before commercial release. Keep sensitive info local.
+
+## Android preview
+
+See [Android build instructions](android/README.md) and the [Android Actions workflow](.github/workflows/android.yml). This is an independently installable online WebView preview, not a system-wide overlay or production-signed release.
