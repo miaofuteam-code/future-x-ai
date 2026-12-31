@@ -92,7 +92,7 @@
       if(send.disabled){lunaState('thinking','思考中');return}
       const last=messages.lastElementChild;
       if(last?.classList.contains('bot') && last.querySelector('.fx-chat-actions264')){
-        const failed=/连接失败|連接失敗|連線失敗|AI 測試額度已用完|需要有效測試 Pro|測試帳戶未開通/.test(last.textContent);
+        const failed=/连接失败|連接失敗|連線失敗|AI 測試額度已用完|需要有效測試 Pro|測試帳戶未開通|此 App 的測試帳戶未開通/.test(last.textContent);
         lunaState(failed?'idle':'reply',failed?'待命':'回覆完成');
         resetTimer=setTimeout(()=>lunaState('idle','待命'),3000);
       }else lunaState('idle','待命');

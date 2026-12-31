@@ -24,7 +24,7 @@ android {
  }
  buildFeatures { buildConfig true }
  buildTypes {
-  debug { applicationIdSuffix '.lunapresencetest20270101'; versionNameSuffix '-luna-presence-test'; manifestPlaceholders = [appLabel: 'FUTURE X LUNA Presence Test']; buildConfigField 'String', 'MEMBERSHIP_API', '"https://future-x-ai-commercial-test.miaofuteam.workers.dev"' }
+  debug { applicationIdSuffix '.lunachatfix20270101'; versionNameSuffix '-luna-chat-fix'; manifestPlaceholders = [appLabel: 'FUTURE X LUNA Chat Fix']; buildConfigField 'String', 'MEMBERSHIP_API', '"https://future-x-ai-commercial-test.miaofuteam.workers.dev"' }
   release { buildConfigField 'String', 'MEMBERSHIP_API', '"https://future-x-ai-commercial.miaofuteam.workers.dev"'; minifyEnabled false; if (signingFile) signingConfig signingConfigs.release }
  }
 }
