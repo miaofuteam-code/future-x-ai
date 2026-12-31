@@ -2,7 +2,7 @@ name: FUTURE X 7.0 Core Tests
 on:
   workflow_dispatch:
   push:
-    branches: [core-7.0, main]
+    branches: [core-7.0, main, play-release-prep-20270101]
     paths:
       - 'core7.js'
       - 'studio7.js'
@@ -57,7 +57,9 @@ jobs:
           python3 commercial/build_assets.py
           grep -F 'studio7.js' commercial/android/app/src/main/assets/index.html
           grep -F '6.0 Commercial' commercial/android/app/src/main/assets/index.html
-          ! grep -F 'finance-dual.html' commercial/android/app/src/main/assets/index.html
+          grep -F 'finance-dual.html' commercial/android/app/src/main/assets/index.html
+          test -f commercial/android/app/src/main/assets/finance-dual.html
+          test -f commercial/android/app/src/main/assets/privacy.html
           ! grep -F 'pwa-install.js' commercial/android/app/src/main/assets/index.html
           ! grep -F 'analytics-config.js' commercial/android/app/src/main/assets/index.html
           ! grep -F 'future-x-ai-core.miaofuteam.workers.dev' commercial/android/app/src/main/assets/app.js

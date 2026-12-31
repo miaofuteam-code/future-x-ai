@@ -37,7 +37,7 @@
   finally{refreshing=false}
  }
  document.addEventListener('DOMContentLoaded',()=>{
-  for(const [id,command] of [['member-buy','buy'],['member-restore','restore'],['member-key','recover'],['member-import','import']])document.getElementById(id).onclick=()=>native(command);
+  for(const [id,command] of [['member-buy','buy'],['member-restore','restore'],['member-key','recover'],['member-import','import'],['member-manage','manage']])document.getElementById(id).onclick=()=>native(command);
   document.getElementById('member-refresh').onclick=refresh;
   native('account');
  });

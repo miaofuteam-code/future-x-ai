@@ -7,7 +7,7 @@ on:
         type: boolean
         default: false
   push:
-    branches: [commercial-6.0, main]
+    branches: [commercial-6.0, main, play-release-prep-20270101]
     paths:
       - 'commercial/**'
       - '.github/workflows/commercial.yml'
@@ -20,6 +20,10 @@ on:
       - 'studio7.css'
       - 'tests/core7.test.mjs'
       - 'backend/**'
+      - 'finance-*.js'
+      - 'finance-dual.html'
+      - 'finance-dual.css'
+      - 'tests/finance-*.test.cjs'
 permissions:
   contents: read
 concurrency:
@@ -35,7 +39,7 @@ jobs:
         with:
           node-version: '24'
       - name: Offline backend tests
-        run: node --test commercial/backend/entitlement.test.mjs tests/team.test.mjs tests/core7.test.mjs
+        run: node --test commercial/backend/entitlement.test.mjs tests/team.test.mjs tests/core7.test.mjs tests/finance-*.cjs
       - name: Generate packaged web assets and validate scripts
         run: |
           python3 commercial/build_assets.py
@@ -62,6 +66,8 @@ jobs:
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose dist/FUTURE-X-AI-6.0-commercial-preview.apk
           unzip -tq dist/FUTURE-X-AI-6.0-unsigned.aab
           unzip -l dist/FUTURE-X-AI-6.0-unsigned.aab | grep -F base/assets/membership.js
+          unzip -l dist/FUTURE-X-AI-6.0-unsigned.aab | grep -F base/assets/finance-dual.html
+          unzip -l dist/FUTURE-X-AI-6.0-unsigned.aab | grep -F base/assets/privacy.html
           (cd dist && sha256sum *.apk *.aab > SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4
         with:
@@ -126,7 +132,11 @@ jobs:
           profile: pixel_6
           disable-animations: true
           script: |
+            adb shell am force-stop com.google.android.apps.nexuslauncher || true
+            adb shell input keyevent 82
+            sleep 3
+            adb logcat -c
             adb install dist/FUTURE-X-AI-6.0-commercial-preview.apk
             adb shell am start -W -n com.miaofuteam.futurexai.commercialpreview/com.miaofuteam.futurexai.MainActivity
             adb shell pidof com.miaofuteam.futurexai.commercialpreview
-            bash -c 'for i in 1 2 3 4 5 6; do sleep 4; adb shell uiautomator dump /sdcard/fx6.xml || true; adb shell cat /sdcard/fx6.xml > ui.xml || true; if grep -Fq "会员中心" ui.xml; then echo "Packaged membership UI visible"; exit 0; fi; done; cat ui.xml; exit 1'
+            bash -c 'for i in 1 2 3 4 5 6; do sleep 4; adb shell uiautomator dump /sdcard/fx6.xml || true; adb shell cat /sdcard/fx6.xml > ui.xml || true; if grep -Fq "会员中心" ui.xml && grep -Fq "com.miaofuteam.futurexai.commercialpreview" ui.xml; then echo "Packaged membership UI visible"; exit 0; fi; done; cat ui.xml; adb logcat -d -s AndroidRuntime ActivityManager chromium | tail -n 150; exit 1'
