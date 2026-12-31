@@ -1,4 +1,4 @@
-# FUTURE X AI 11.3 Growth Edition (web) / 6.0 Commercial
+# FUTURE X AI 11.4 Mobile Edition (web) / 6.0 Commercial
 
 [Open FUTURE X AI](https://miaofuteam-code.github.io/future-x-ai/) · [Backend status](https://future-x-ai-core.miaofuteam.workers.dev/)
 
@@ -39,3 +39,6 @@ The daily-use web app and existing online Android shell now offer a local knowle
 
 ## 11.3 Growth Edition
 Mobile campaign landing pages for ten promotion platforms, share link/message tools at [Global Command Center](https://miaofuteam-code.github.io/future-x-ai/global-admin.html), and opt-in Cloudflare analytics by clean campaign path. See [Analytics setup and limitations](ANALYTICS.md). No payment or account registration state changes; campaign tags do not prove actual source. The offline Commercial app remains 6.0 and excludes website analytics.
+
+## 11.4 Mobile Edition
+Browser-installed web app with home-screen icons, install guidance and a minimal offline fallback (exact-cent difference calculator). No AI inference offline or native store release. See [Mobile setup and limitations](MOBILE.md).

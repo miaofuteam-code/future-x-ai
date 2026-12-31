@@ -19,6 +19,12 @@ on:
       - 'campaign/**'
       - 'tests/growth.test.cjs'
       - 'tests/growth-ui.cjs'
+      - 'manifest.webmanifest'
+      - 'sw.js'
+      - 'pwa-install.js'
+      - 'offline.html'
+      - 'icons/**'
+      - 'tests/pwa*.cjs'
       - 'commercial/build_assets.py'
       - '.github/workflows/core7.yml'
 permissions:
@@ -36,12 +42,13 @@ jobs:
         with:
           node-version: '24'
       - name: Pure logic and existing backend regression tests
-        run: node --test tests/core7.test.mjs tests/team.test.mjs commercial/backend/entitlement.test.mjs tests/analytics.test.cjs tests/growth.test.cjs
+        run: node --test tests/core7.test.mjs tests/team.test.mjs commercial/backend/entitlement.test.mjs tests/analytics.test.cjs tests/growth.test.cjs tests/pwa.test.cjs
       - name: Commercial asset isolation
         run: |
           python3 commercial/build_assets.py
           grep -F 'studio7.js' commercial/android/app/src/main/assets/index.html
           grep -F '6.0 Commercial' commercial/android/app/src/main/assets/index.html
+          ! grep -F 'pwa-install.js' commercial/android/app/src/main/assets/index.html
           ! grep -F 'analytics-config.js' commercial/android/app/src/main/assets/index.html
           ! grep -F 'future-x-ai-core.miaofuteam.workers.dev' commercial/android/app/src/main/assets/app.js
           for file in core7.js studio7.js commercial/android/app/src/main/assets/*.js; do node --check "$file"; done
@@ -55,6 +62,7 @@ jobs:
           sleep 2
           node tests/core7-ui.cjs
           node tests/growth-ui.cjs
+          node tests/pwa-ui.cjs
       - uses: actions/upload-artifact@v4
         if: success()
         with:

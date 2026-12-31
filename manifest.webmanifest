@@ -1,0 +1,32 @@
+{
+  "id": "./",
+  "name": "FUTURE X AI",
+  "short_name": "FUTURE X AI",
+  "description": "AI workspace for everyday work, translation, finance reconciliation and knowledge planning.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#07111f",
+  "theme_color": "#07111f",
+  "lang": "zh-Hant",
+  "icons": [
+    {
+      "src": "icons/fx-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/fx-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/fx-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
