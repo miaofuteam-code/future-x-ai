@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#07111f">
-<title>FUTURE X AI 8.6</title>
+<title>FUTURE X AI 8.7</title>
 <style>
 *{box-sizing:border-box}
 body{
@@ -100,7 +100,7 @@ footer{text-align:center;padding:30px;color:#637e91;font-size:11px}
 <main>
 <section class="hero">
  <p>WELCOME TO THE FUTURE</p>
- <h1>FUTURE X AI <span class="version">8.6</span></h1>
+ <h1>FUTURE X AI <span class="version">8.7</span></h1>
  <p>未来科技 · 智能工作 · 无限可能</p>
  <button class="orb" onclick="showChat()" aria-label="打开 AI 球">✦</button>
  <p>点击 AI 球，开始智能对话</p>
@@ -146,6 +146,7 @@ footer{text-align:center;padding:30px;color:#637e91;font-size:11px}
 <section class="fx7-entry"><h2>✦ LIVE INTELLIGENCE 8.4</h2><p>外部搜索入口 · 来源记录 · AI 研究辅助（非自动联网 AI）</p><label for="liveQuery">研究主题</label><input id="liveQuery" maxlength="300" style="width:100%;padding:10px" placeholder="输入公开资料搜索关键词"><div class="tools"><button id="liveGoogle">Google 搜索</button><button id="liveBing">Bing 搜索</button></div><label for="liveSources">公开资料摘录及来源网址</label><textarea id="liveSources" maxlength="1400" rows="6" style="width:100%;padding:10px" placeholder="手动粘贴公开资料及来源链接"></textarea><div class="tools"><button id="liveAnalyze">准备 AI 研究请求</button><button id="liveExport">整理研究报告</button></div><p id="liveStatus" class="small" role="status">搜索由外部网站执行；本系统不自动读取网页或验证来源。请勿提交敏感信息。</p></section>
 <section class="fx7-entry"><h2>✦ MEMORY NEXUS 8.5</h2><p>本地任务备份 · 跨设备手动迁移 · 不包含聊天或账号凭据</p><div class="tools"><button id="nexusExport">导出任务备份</button></div><label for="nexusFile">选择 JSON 备份文件</label><input id="nexusFile" type="file" accept=".json,application/json"><div class="tools"><button id="nexusImport">检查并恢复任务</button></div><p id="nexusStatus" class="small" role="status">备份未加密，请妥善保管。恢复后将重新载入页面。</p></section>
 <section class="fx7-entry"><h2>✦ AI DEVELOPER PRO 8.6</h2><p>代码辅助 · 错误分析 · 测试建议 · 不执行用户代码</p><label for="devMode">开发任务</label><select id="devMode"><option value="write">编写代码</option><option value="debug">分析错误</option><option value="explain">解释代码</option><option value="test">设计测试</option><option value="review">安全与质量审查</option></select><label for="devLang">编程语言</label><select id="devLang"><option>JavaScript</option><option>Python</option><option>HTML / CSS</option><option>Java / Kotlin</option><option>SQL</option><option>Other</option></select><label for="devText">任务说明或代码片段</label><textarea id="devText" rows="8" maxlength="1600" style="width:100%;padding:10px" placeholder="请勿粘贴 API Key、密码、客户资料或其他秘密"></textarea><div class="tools"><button id="devPrepare">准备 AI 编程请求</button><button id="devSave">导出代码草稿</button></div><p id="devStatus" role="status" class="small">AI 输出需要人工审核和测试，不会自动执行或修改 GitHub。</p></section>
+<section class="fx7-entry"><h2>✦ SECURITY PRO 8.7</h2><p>本地敏感资料检查 · 隐私状态 · 数据清理</p><label for="secText">检查准备发送的文字（仅本机检查）</label><textarea id="secText" maxlength="20000" rows="5" style="width:100%;padding:10px" autocomplete="off" placeholder="建议使用模拟数据，不要输入真实密码"></textarea><div class="tools"><button id="secScan">检查敏感资料</button><button id="secClear">清空检查内容</button><button id="secPrivacy">查看隐私状态</button><button id="secErase">删除本地聊天记忆</button></div><pre id="secResult" class="report" role="status">等待检查。规则检测可能漏报或误报，不代表安全认证。</pre></section>
 <section id="panel" class="panel">
  <h3>FUTURE X SYSTEM</h3>
  <p>选择智能工具，或点击 AI 球开始对话。财务数据默认仅在设备内处理。</p>
@@ -265,6 +266,24 @@ const status=t=>{el('devStatus').textContent=t};
 const prompts={write:'编写符合要求的代码，并说明依赖、使用方法和限制。',debug:'分析可能原因，提供最小修复及复现测试，不要编造运行结果。',explain:'解释代码行为、输入输出及边界条件。',test:'设计正常、异常及边界测试，区分建议与实际运行结果。',review:'审查安全性、正确性及可维护性，按严重程度列出问题。'};
 el('devPrepare').onclick=()=>{const t=el('devText').value.trim(),mode=el('devMode').value;if(!t||!Object.hasOwn(prompts,mode))return status('请输入有效任务');const q='你是软件开发辅助助手。'+prompts[mode]+' 不要声称已运行代码或访问外部系统。\n语言：'+el('devLang').value+'\n用户提供的内容：\n'+t;if(q.length>2000)return status('内容过长，请缩短');if(!confirm('请确认内容不包含密钥、密码或敏感资料。继续准备草稿？'))return;if(el('question').value.trim()&&!confirm('替换当前未发送的聊天草稿？'))return;showChat('general');el('question').value=q;status('草稿已准备，请检查后手动发送；发送消耗现有 AI 额度。');};
 el('devSave').onclick=()=>{const t=el('devText').value;if(!t.trim())return status('请输入草稿');const url=URL.createObjectURL(new Blob([t],{type:'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='futurex-code-draft.txt';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);status('已请求下载 TXT 草稿，请检查设备下载记录。');};
+})();
+</script>
+<script>
+(function(){
+'use strict';
+const el=id=>document.getElementById(id);
+const result=t=>{el('secResult').textContent=t};
+const rules=[
+['疑似密钥或密码字段',/(?:api[_ -]?key|secret|password|passwd|access[_ -]?token|密码|密碼|密钥)\s*[:=]\s*[^\s,;]{4,}/i],
+['疑似私钥',/-----BEGIN [A-Z ]*PRIVATE KEY-----/],
+['疑似邮箱',/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i],
+['疑似长数字标识（可能是账号或卡号）',/\b(?:\d[ -]?){12,19}\b/],
+['疑似马来西亚身份证格式',/\b\d{6}-\d{2}-\d{4}\b/]
+];
+el('secScan').onclick=()=>{const t=el('secText').value;if(!t.trim())return result('请输入待检查文字。');const found=rules.filter(r=>r[1].test(t)).map(r=>r[0]);result((found.length?'发现 '+found.length+' 类可能敏感资料：\n'+found.join('\n'):'未发现规则匹配项。')+'\n仅为本地规则检查，不能保证资料安全；不会显示匹配的秘密或上传内容。');};
+el('secClear').onclick=()=>{el('secText').value='';result('检查内容已清空。');};
+el('secPrivacy').onclick=()=>{result('本地聊天记忆：'+(remember?'开启':'关闭')+'\n当前会话消息：'+history.length+'\n连接协议：'+location.protocol+'\nAI 请求由现有 Cloudflare 后端处理；本面板不提供服务器认证或加密保证。');};
+el('secErase').onclick=()=>{if(sending)return result('请等待当前 AI 请求结束。');if(!confirm('关闭并删除本地聊天记忆及当前会话？其他任务、知识库及服务器数据不受影响。'))return;try{localStorage.removeItem('fx3-history');localStorage.removeItem('fx3-memory');remember=false;history=[];lastAnswer='';el('messages').replaceChildren();addMessage('你好！我是 FUTURE X AI。','bot');if(el('memoryToggle')&&el('memoryStatus'))renderMemory();result('本地聊天记忆已删除并关闭。其他数据未修改。');}catch(e){result('清理未完整完成：'+e.message);}};
 })();
 </script>
 </body>
