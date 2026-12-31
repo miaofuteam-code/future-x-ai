@@ -53,6 +53,7 @@
     get('accountProfile').textContent=session ? session.username+
       (Number.isSafeInteger(session.referrals)?' · '+t('referrals')+' '+session.referrals:'') : '';
     renderReferral();
+    renderRanking();
   }
   function referralLink(){const url=new URL(location.pathname,location.origin);url.searchParams.set('ref',session.invite);url.hash='account';return url.href}
   function renderReferral(){
@@ -72,6 +73,28 @@
     }
     get('fxMemberStatus').textContent='';
     get('fxMemberNative').onclick=async()=>{if(!session||busy)return;const url=referralLink();try{if(navigator.share)await navigator.share({title:'FUTURE X AI',url});else{await navigator.clipboard.writeText(url);get('fxMemberStatus').textContent=t('copied')}}catch(e){if(e.name!=='AbortError'){link.focus();link.select();get('fxMemberStatus').textContent=w[5]}}};
+  }
+  let ranking=null, rankingState='';
+  function renderRanking(){
+    const button=get('fxRankLoad');if(!button)return;
+    const zh=get('lang').value;
+    const w=zh==='zh-Hant'?['匿名推薦排行榜','查詢排名','我的排名：','尚未排名','暫無排名資料','查詢失敗或服務未開放','查詢中…','推薦人數：']:zh==='zh-Hans'?['匿名推荐排行榜','查询排名','我的排名：','尚未排名','暂无排名数据','查询失败或服务未开放','查询中…','推荐人数：']:['Anonymous referral ranking','Load ranking','My rank: ','Not ranked','No ranking data yet','Ranking unavailable','Loading…','Referrals: '];
+    get('fxRankTitle').textContent=w[0];button.textContent=w[1];button.disabled=!session||busy;button.onclick=loadRanking;
+    get('fxRankStatus').textContent=rankingState==='loading'?w[6]:rankingState==='error'?w[5]:ranking?w[2]+(ranking.myRank??w[3]):w[4];
+    const list=get('fxRankList');list.replaceChildren();
+    if(session&&ranking&&rankingState==='')ranking.top.forEach((row,i)=>{const li=document.createElement('li');li.textContent=w[7]+row.referrals;list.appendChild(li)});
+  }
+  async function loadRanking(){
+    if(!session||busy)return;
+    const current=session;busy=true;ranking=null;rankingState='loading';render();
+    try{
+      const d=await request(ACCOUNT+'/referral-ranking',null,current.token);
+      if(session!==current)return;
+      const valid=n=>Number.isSafeInteger(n)&&n>=0;
+      if(!valid(d.myReferrals)||!(d.myRank===null||(valid(d.myRank)&&d.myRank>0))||!Array.isArray(d.top)||d.top.length>10||!d.top.every(x=>valid(x.referrals)&&x.referrals>0))throw Error('Invalid ranking');
+      ranking=d;rankingState='';
+    }catch(e){if(session===current){if(e.status===401){forget();status='expired'}else rankingState='error'}}
+    finally{busy=false;render()}
   }
   async function refreshReferrals(){
     if(!session||busy)return;
@@ -100,6 +123,7 @@
   function forget(){
     clearTimeout(expiry);
     session=null;
+    ranking=null;rankingState='';
     referralChecked=null;referralState='';
     form.reset();
   }
