@@ -95,7 +95,7 @@ jobs:
             adb install dist/FUTURE-X-AI-25.0-preview.apk
             adb shell am start -W -n com.miaofuteam.futurexai.preview/com.miaofuteam.futurexai.MainActivity
             adb shell pidof com.miaofuteam.futurexai.preview
-            bash -c 'for attempt in 1 2 3 4 5 6 7 8 9 10 11 12; do sleep 5; adb shell uiautomator dump /sdcard/future-x-ui.xml || true; adb shell cat /sdcard/future-x-ui.xml > ui.xml || true; if grep -Fq "启动 AI 团队" ui.xml; then echo "Live FUTURE X team entry visible in the installed app"; exit 0; fi; done; echo "Could not verify live team entry in emulator UI"; adb shell dumpsys activity activities > activity.txt || true; adb logcat -d -t 500 > logcat.txt || true; adb exec-out screencap -p > screenshot.png || true; exit 1'
+            bash -c 'for attempt in 1 2 3 4 5 6 7 8 9 10 11 12; do sleep 5; adb shell uiautomator dump /sdcard/future-x-ui.xml || true; adb shell cat /sdcard/future-x-ui.xml > ui.xml || true; if grep -Fq "启动 AI 团队" ui.xml; then echo "Live FUTURE X team entry visible in the installed app"; exit 0; fi; done; echo "Could not verify live team entry in emulator UI"; adb logcat -d -s FutureXLoad:W > startup-errors.txt || true; cat startup-errors.txt; adb shell dumpsys activity activities > activity.txt || true; adb logcat -d -t 500 > logcat.txt || true; adb exec-out screencap -p > screenshot.png || true; exit 1'
       - name: Preserve failure diagnostics
         if: failure()
         uses: actions/upload-artifact@v4
@@ -108,5 +108,6 @@ jobs:
             logcat.txt
             screenshot.png
             live-index.html
+            startup-errors.txt
           retention-days: 3
           if-no-files-found: warn
