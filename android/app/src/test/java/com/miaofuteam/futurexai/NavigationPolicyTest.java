@@ -7,6 +7,10 @@ public class NavigationPolicyTest {
     @Test public void acceptsOnlyOwnedApp() {
         assertTrue(NavigationPolicy.isTrustedPage(NavigationPolicy.HOME));
         assertTrue(NavigationPolicy.isTrustedPage(NavigationPolicy.HOME + "index.html#chat"));
+        assertTrue(NavigationPolicy.isTrustedPage(NavigationPolicy.HOME + "global.html#fxClean243"));
+        assertTrue(NavigationPolicy.isTrustedPage(NavigationPolicy.HOME + "finance-dual.html"));
+        assertFalse(NavigationPolicy.isTrustedPage(NavigationPolicy.HOME + "unknown.html"));
+        assertFalse(NavigationPolicy.isTrustedPage(NavigationPolicy.HOME + "global.html/../index.html"));
         assertFalse(NavigationPolicy.isTrustedPage("http://miaofuteam-code.github.io/future-x-ai/"));
         assertFalse(NavigationPolicy.isTrustedPage("https://miaofuteam-code.github.io.evil.example/future-x-ai/"));
         assertFalse(NavigationPolicy.isTrustedPage("https://miaofuteam-code.github.io/another-repo/"));
