@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#07111f">
-<title>FUTURE X AI 8.2</title>
+<title>FUTURE X AI 8.3</title>
 <style>
 *{box-sizing:border-box}
 body{
@@ -100,7 +100,7 @@ footer{text-align:center;padding:30px;color:#637e91;font-size:11px}
 <main>
 <section class="hero">
  <p>WELCOME TO THE FUTURE</p>
- <h1>FUTURE X AI <span class="version">8.2</span></h1>
+ <h1>FUTURE X AI <span class="version">8.3</span></h1>
  <p>未来科技 · 智能工作 · 无限可能</p>
  <button class="orb" onclick="showChat()" aria-label="打开 AI 球">✦</button>
  <p>点击 AI 球，开始智能对话</p>
@@ -142,6 +142,7 @@ footer{text-align:center;padding:30px;color:#637e91;font-size:11px}
 </section>
 
 <section class="fx7-entry"><h2>✦ AI OFFICE PRO 8.2</h2><p>本地文档工作台 · TXT / CSV 导出 · 打印为 PDF（设备支持时）</p><label for="officeTitle">文件标题</label><input id="officeTitle" maxlength="100" value="FUTURE X Report" style="width:100%;padding:10px"><label for="officeText">报告内容或 CSV 数据</label><textarea id="officeText" rows="8" maxlength="100000" style="width:100%;padding:10px" placeholder="输入报告内容，或粘贴 CSV 数据"></textarea><div class="tools"><button id="officeTxt">导出 TXT</button><button id="officeCsv">导出 CSV</button><button id="officePrint">打印 / PDF</button><button id="officeUseAI">打开 AI 助手</button></div><p id="officeStatus" role="status" class="small">文件仅在本机处理。CSV 不是原生 XLSX；不要输入敏感数据到云端 AI。</p></section><section id="officePrintView" hidden><h1 id="officePrintTitle"></h1><pre id="officePrintText" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></section><style>@media print{body.office-print{background:white;color:black}body.office-print header,body.office-print footer,body.office-print .orb-mini,body.office-print main> :not(#officePrintView){display:none!important}body.office-print #officePrintView{display:block!important}body.office-print main{max-width:none;padding:0}}</style>
+<section class="fx7-entry"><h2>✦ AUTOMATION PRO 8.3</h2><p>本地工作流程 · 手动启动 · 无后台执行</p><label for="autoTemplate">工作模板</label><select id="autoTemplate"><option value="finance">每日财务对账</option><option value="merchant">商户运营检查</option><option value="daily">每日工作计划</option></select><div class="tools"><button id="autoStart">创建今日流程</button><button id="autoReport">生成工作报告</button><button id="autoReset">清除今日流程</button></div><progress id="autoProgress" max="1" value="0" style="width:100%"></progress><p id="autoStatus" role="status"></p><div id="autoList"></div><pre id="autoOutput" class="report" hidden></pre></section>
 <section id="panel" class="panel">
  <h3>FUTURE X SYSTEM</h3>
  <p>选择智能工具，或点击 AI 球开始对话。财务数据默认仅在设备内处理。</p>
@@ -212,6 +213,23 @@ el('officeTxt').onclick=()=>{if(!el('officeText').value.trim())return status('�
 el('officeCsv').onclick=()=>{try{const rows=parseTable(el('officeText').value);if(rows.length<2||rows[0].length<2||rows.some(r=>r.length!==rows[0].length))throw Error('需要至少两行、两列且列数一致的 CSV / TSV');const safe=v=>{v=String(v);if(/^[\s\uFEFF]*[=+@-]/.test(v)&&!/^[-+]?\d+(?:\.\d+)?$/.test(v.trim()))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};download('\uFEFF'+rows.map(r=>r.map(safe).join(',')).join('\r\n'),'csv','text/csv;charset=utf-8')}catch(e){status('CSV 导出失败：'+e.message)}};
 el('officePrint').onclick=()=>{if(!el('officeText').value.trim())return status('请输入内容');el('officePrintTitle').textContent=title();el('officePrintText').textContent=el('officeText').value;document.body.classList.add('office-print');try{window.print();status('已请求打印；若设备支持，可选择保存为 PDF。')}catch(e){status('打印不可用：'+e.message)}finally{document.body.classList.remove('office-print')}};
 el('officeUseAI').onclick=()=>showChat('business');
+})();
+</script>
+<script>
+(function(){
+'use strict';
+const el=id=>document.getElementById(id);
+const templates={finance:['准备交易文件','核对入金与出款总额','检查差额及重复交易','人工复核异常','完成每日报告'],merchant:['检查支付通道状态','核对商户交易量','整理异常订单','准备商户通知','人工确认跟进事项'],daily:['确认今日目标','安排优先任务','执行重点工作','复核工作结果','整理每日总结']};
+const now=new Date();const date=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');const key='fx83-workflow-'+date;
+let state=readLocal(key,null);
+if(!state||!Object.hasOwn(templates,state.type)||!Array.isArray(state.done)||state.done.length!==templates[state.type].length)state=null;
+let storageWarning='';
+function save(){storageWarning=saveLocal(key,state)?'':' · 本机存储失败，仅保留当前页面';}
+function render(){const list=el('autoList');list.replaceChildren();el('autoOutput').hidden=true;const total=state?templates[state.type].length:0;const count=state?state.done.filter(x=>x===true).length:0;el('autoProgress').max=total||1;el('autoProgress').value=count;el('autoStatus').textContent=date+' · '+(state?'已完成 '+count+' / '+total:'尚未创建流程')+storageWarning;el('autoReport').disabled=!state;el('autoReset').disabled=!state;if(!state)return;templates[state.type].forEach((task,i)=>{const label=document.createElement('label');label.className='taskrow';const check=document.createElement('input');check.type='checkbox';check.checked=state.done[i]===true;check.onchange=()=>{state.done[i]=check.checked;save();render()};const text=document.createElement('span');text.textContent=task;label.append(check,text);list.append(label)});}
+el('autoStart').onclick=()=>{if(state&&!confirm('替换今日流程？现有完成进度将被覆盖。'))return;const type=el('autoTemplate').value;if(!Object.hasOwn(templates,type))return;state={type,done:templates[type].map(()=>false)};save();render()};
+el('autoReset').onclick=()=>{if(!confirm('清除今日工作流程？'))return;state=null;save();render()};
+el('autoReport').onclick=()=>{if(!state)return;const report=['FUTURE X 每日工作报告',date,'完成：'+state.done.filter(x=>x===true).length+'/'+state.done.length,...templates[state.type].map((t,i)=>(state.done[i]===true?'[已勾选] ':'[待完成] ')+t),'注：状态来自用户手动勾选，未自动验证实际工作。'].join('\n');el('autoOutput').textContent=report;el('autoOutput').hidden=false;el('officeTitle').value='FUTURE X Daily Report '+date;el('officeText').value=report;el('autoStatus').textContent='报告已生成并填入 Office Pro，可手动导出。'+storageWarning;};
+render();
 })();
 </script>
 </body>
