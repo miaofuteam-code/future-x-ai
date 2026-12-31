@@ -65,7 +65,7 @@ h2{color:#a9ddeb;font-size:18px}
 .msg{
  padding:11px 13px;border-radius:13px;
  max-width:90%;font-size:14px;line-height:1.5;
- overflow-wrap:anywhere
+ overflow-wrap:anywhere;white-space:pre-wrap
 }
 .bot{background:#15364c;align-self:flex-start}
 .user{background:#075d83;align-self:flex-end}
@@ -87,7 +87,7 @@ footer{text-align:center;padding:30px;color:#637e91;font-size:11px}
 <body>
 <header>
  <div class="logo">FUTURE X</div>
- <div class="status">● SYSTEM ONLINE</div>
+ <div class="status">● AI 未验证</div>
 </header>
 
 <main>
@@ -139,15 +139,15 @@ footer{text-align:center;padding:30px;color:#637e91;font-size:11px}
   <button class="send" onclick="closeChat()">关闭</button>
  </div>
  <p class="small">AI ORB · CHAT INTERFACE</p>
- <div id="messages" class="messages">
+ <div id="messages" class="messages" aria-live="polite">
   <div class="msg bot">你好！我是 FUTURE X AI 助手。很高兴与你见面！</div>
-  <div class="msg bot">目前处于界面测试阶段，真正的 AI 引擎正在准备接入。</div>
+  <div class="msg bot">请输入问题，系统将检查 Cloudflare AI 引擎。</div>
  </div>
  <div class="chatinput">
-  <input id="question" placeholder="输入你的问题..." onkeydown="if(event.key==='Enter')sendMessage()">
-  <button class="send" onclick="sendMessage()">发送</button>
+  <input id="question" maxlength="2000" placeholder="输入你的问题..." onkeydown="if(event.key==='Enter')sendMessage()">
+  <button id="sendButton" class="send" onclick="sendMessage()">发送</button>
  </div>
- <p class="small">当前为本地界面测试，并非真实 AI 回答。</p>
+ <p id="chatStatus" class="small" role="status">AI 连接尚未验证。</p>
 </section>
 </main>
 
@@ -162,21 +162,65 @@ function showChat(){
 function closeChat(){
  document.getElementById('chat').style.display='none';
 }
-function sendMessage(){
+const API_BASE='https://future-x-ai-core.miaofuteam.workers.dev';
+const chatHistory=[];
+let sending=false;
+async function checkEngine(){
+ const res=await fetch(API_BASE+'/',{cache:'no-store',signal:AbortSignal.timeout(12000)});
+ if(!res.ok)throw new Error('后端暂时无法访问。');
+ const data=await res.json();
+ if(data.status!=='online'||data.engine!=='Cloudflare Workers AI'){
+  throw new Error('后端尚未切换至 Cloudflare Workers AI。为避免 OpenAI API 费用，本次未发送问题。');
+ }
+}
+async function sendMessage(){
  const input=document.getElementById('question');
  const value=input.value.trim();
- if(!value)return;
+ if(!value||sending)return;
  const area=document.getElementById('messages');
- const user=document.createElement('div');
- user.className='msg user';
- user.textContent=value;
- area.appendChild(user);
+ const button=document.getElementById('sendButton');
+ const status=document.getElementById('chatStatus');
+ const add=(text,kind)=>{
+  const node=document.createElement('div');
+  node.className='msg '+kind;
+  node.textContent=text;
+  area.appendChild(node);
+  area.scrollTop=area.scrollHeight;
+ };
+ sending=true;
+ button.disabled=true;
+ button.textContent='思考中…';
+ status.textContent='正在检查免费 AI 引擎…';
+ add(value,'user');
  input.value='';
- const reply=document.createElement('div');
- reply.className='msg bot';
- reply.textContent='收到你的消息！FUTURE X AI 核心尚未接通。下一阶段将接入真正的 AI 模型。';
- area.appendChild(reply);
- area.scrollTop=area.scrollHeight;
+ try{
+  await checkEngine();
+  status.textContent='正在等待 AI 回复…';
+  const messages=[...chatHistory.slice(-10),{role:'user',content:value}];
+  const response=await fetch(API_BASE+'/api/chat',{
+   method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({message:value,messages}),
+   signal:AbortSignal.timeout(60000)
+  });
+  const data=await response.json();
+  if(!response.ok||data.success===false)throw new Error(data.details||data.error||('HTTP '+response.status));
+  const answer=data.reply||data.response||data.result?.response;
+  if(typeof answer!=='string'||!answer.trim()||answer==='No response received.')throw new Error('后端没有返回有效回答。');
+  chatHistory.push({role:'user',content:value},{role:'assistant',content:answer});
+  if(chatHistory.length>12)chatHistory.splice(0,chatHistory.length-12);
+  add(answer,'bot');
+  status.textContent='Cloudflare Workers AI · 已收到回复';
+  document.querySelector('.status').textContent='● AI CONNECTED';
+ }catch(error){
+  add('连接失败：'+error.message,'bot');
+  status.textContent='尚未成功连接 AI';
+  document.querySelector('.status').textContent='● AI 未连接';
+  if(!input.value)input.value=value;
+ }finally{
+  sending=false;
+  button.disabled=false;
+  button.textContent='发送';
+ }
 }
 function moduleInfo(name,description){
  const panel=document.getElementById('panel');
