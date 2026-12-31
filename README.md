@@ -1,6 +1,13 @@
-# FUTURE X AI 4.0
+# FUTURE X AI 5.0
 
 [Open FUTURE X AI](https://miaofuteam-code.github.io/future-x-ai/) · [Backend status](https://future-x-ai-core.miaofuteam.workers.dev/)
+
+## 5.0 Multi-agent team
+
+- Six selectable specialists: finance, research (no web), business, customer support, risk and execution planning. A run makes one real Workers AI inference per selected specialist (1–3), then one coordinator inference using the actual specialist outputs when all specialists complete. All use GLM-4.7-Flash. Maximum four calls, no automatic retry. Partial results are shown honestly and synthesis stops if a specialist fails.
+- API `POST /api/team`: task up to 1,200 characters and 1–3 distinct allowed role IDs. The Team rate limit binding is configured for approximately two team requests per IP per minute per Cloudflare location, not a hard global quota or authentication. If its binding is missing the team endpoint refuses calls.
+- Team reports are downloadable as TXT. Suggested tasks are editable and must be explicitly approved to enter the existing local task list. No autonomous execution, bank access, external communication, live web research or persistent server-side team history. Do not submit customer data, credentials or sensitive information.
+- Verify: `node --test tests/team.test.mjs` (mocked inference); then open Team Center, select two specialists, use the synthetic finance sample, and confirm two specialist replies plus one coordinator reply. The actual free quota remains shared across all AI calls.
 
 ## 4.0 Financial workbench
 
@@ -16,7 +23,7 @@ Preserves the original floating blue in-page orb, chat/translation/creative/busi
 
 ## Deployment
 
-Existing Worker `future-x-ai-core` is built from main using `npx wrangler deploy` and AI binding in wrangler.jsonc. GitHub Pages serves index.html, app.js and workbench.js. Health expects 4.0.0, online. Remain on free Cloudflare plan to avoid spending; AI requests consume the shared daily allowance. Local calculations do not consume AI allowance.
+Existing Worker `future-x-ai-core` is built from main using `npx wrangler deploy` and AI binding in wrangler.jsonc. GitHub Pages serves index.html, app.js and workbench.js. Health expects 5.0.0, online, and team.enabled true. Remain on free Cloudflare plan to avoid spending; AI requests consume the shared daily allowance. Local calculations do not consume AI allowance.
 
 ## Limits
 
