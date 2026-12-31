@@ -53,8 +53,18 @@ final class Membership {
    case "import": if(!busy)importAccount();break;
    case "buy": begin(true);break;
    case "restore": begin(false);break;
+   case "manage": manageSubscription();break;
    default: break;
   }
+ }
+ private void manageSubscription(){
+  if(closed||busy)return;
+  if(!PACKAGE.equals(activity.getPackageName())){status("测试包尚未启用订阅管理。");return;}
+  new AlertDialog.Builder(activity).setTitle("管理 FUTURE X 订阅").setMessage("前往 Google Play 查看续订、付款及取消订阅。取消后的有效期限以 Google Play 为准。").setNegativeButton("取消",null).setPositiveButton("打开 Google Play",(d,w)->{
+   if(closed||activity.isFinishing()||activity.isDestroyed())return;
+   android.net.Uri uri=android.net.Uri.parse("https://play.google.com/store/account/subscriptions").buildUpon().appendQueryParameter("sku",PRODUCT).appendQueryParameter("package",PACKAGE).build();
+   try{activity.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,uri));}catch(android.content.ActivityNotFoundException e){status("无法打开 Google Play，请在 Play 商店手动管理订阅。");}
+  }).show();
  }
  private void recovery(){
   TextView text=new TextView(activity);text.setText("这是你的账户恢复密钥，相当于密码。请私下备份，绝不要分享。卸载前必须保存，否则会员可能无法恢复。\n\n"+secret);text.setPadding(28,20,28,20);text.setTypeface(Typeface.MONOSPACE);
