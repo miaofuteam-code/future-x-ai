@@ -1,7 +1,7 @@
 (function(){
   "use strict";
-  const $=id=>document.getElementById(id),api=window.FXDual,vault=window.FXVault;
-  const tables={p:null,b:null},epochs={p:0,b:0},books={p:null,b:null},bookRows={p:null,b:null};let result=null,history=[],templates=[],vaultBusy=false,threshold=10000n,reviewed=new Set(),page=0,filteredItems=[];const pageSize=100;const bankSides=["b"],bankTemplate=$("bCard").cloneNode(true);const ready=()=>!!tables.p&&bankSides.every(side=>!!tables[side]);const status=t=>{$("runStatus").textContent=t};
+  const $=id=>document.getElementById(id),api=window.FXDual,vault=window.FXVault,insights=window.FXInsights;
+  const tables={p:null,b:null},epochs={p:0,b:0},books={p:null,b:null},bookRows={p:null,b:null};let result=null,history=[],templates=[],vaultBusy=false,insightDemo=false,activeInsight=null,insightExportBusy=false,threshold=10000n,reviewed=new Set(),page=0,filteredItems=[];const pageSize=100;const bankSides=["b"],bankTemplate=$("bCard").cloneNode(true);const ready=()=>!!tables.p&&bankSides.every(side=>!!tables[side]);const status=t=>{$("runStatus").textContent=t};
   const mapKeys=["Ref","Amount","Debit","Credit"];
   function invalidate(){result=null;reviewed=new Set();page=0;filteredItems=[];$("report").hidden=true;$("rows").replaceChildren();$("counts").replaceChildren();status(ready()?"栏位已读取，检查映射后开始对账。":"请先读取平台及所有已添加银行流水。");$("compare").disabled=!ready();refreshVaultControls()}
   function setOptions(side,key,header){
@@ -101,12 +101,51 @@
   function renderHistory(){
     $("historyRows").replaceChildren();
     for(const x of history){const tr=document.createElement("tr");for(const value of [x.date,x.currency,x.bankCount,api.format(x.creditDelta),api.format(x.debitDelta),api.format(x.netDelta),x.exceptions,x.excluded]){const td=document.createElement("td");td.textContent=value;tr.append(td)}const td=document.createElement("td"),btn=document.createElement("button");btn.type="button";btn.textContent="移除";btn.setAttribute("aria-label","移除日汇总 "+x.date+" "+x.currency);btn.onclick=()=>{history=history.filter(h=>h!==x);renderHistory()};td.append(btn);tr.append(td);$("historyRows").append(tr)}
-    $("historyStatus").textContent=history.length?"已保留 "+history.length+" / 90 组日汇总（本次页面）。":"尚无日汇总。";$("exportHistory").disabled=$("clearHistory").disabled=!history.length;
+    $("historyStatus").textContent=history.length?"已保留 "+history.length+" / 90 组日汇总（本次页面）。":"尚无日汇总。";$("exportHistory").disabled=$("clearHistory").disabled=!history.length;if(insightDemo){insightDemo=false;$("insightFrom").value=$("insightTo").value=""}refreshInsights();
   }
   $("saveDaily").onclick=()=>{if(!result)return;try{history=api.saveSnapshot(history,api.dailySnapshot(result,result.reportDate,result.currency));renderHistory();$("saveStatus").textContent="已加入 / 更新日汇总："+result.reportDate+" "+result.currency}catch(e){$("saveStatus").textContent=e.message}};
   $("clearHistory").onclick=()=>{history=[];renderHistory()};
   function downloadText(text,file){const url=URL.createObjectURL(new Blob([text],{type:"text/csv;charset=utf-8"})),a=document.createElement("a");a.href=url;a.download=file;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
   $("exportHistory").onclick=()=>{if(history.length)downloadText(api.exportHistory(history),"FUTURE-X-Daily-History.csv")};
+  function insightRows(){return insightDemo?insights.preview():history}
+  function updateInsightExports(){const disabled=insightDemo||!activeInsight?.days;$("insightExportCsv").disabled=disabled;$("insightExportXlsx").disabled=disabled||insightExportBusy}
+  function refreshInsights(){
+    const data=insightRows(),select=$("insightCurrency"),old=select.value,currencies=insights.currencies(data);select.replaceChildren();
+    if(!currencies.length){const o=document.createElement("option");o.value="";o.textContent="尚无已记录币别";select.append(o)}
+    for(const c of currencies){const o=document.createElement("option");o.value=c;o.textContent=c;select.append(o)}if(currencies.includes(old))select.value=old;
+    $("insightPreview").textContent=insightDemo?"返回实际日汇总":"预览模拟趋势";$("insightDemoNotice").hidden=!insightDemo;renderInsights();
+  }
+  function renderInsights(){
+    activeInsight=null;$("insightDisplay").hidden=true;$("insightChart").replaceChildren();updateInsightExports();
+    const currency=$("insightCurrency").value,from=$("insightFrom").value,to=$("insightTo").value;
+    if(!currency){$("insightStatus").textContent="先加入日汇总，或恢复加密保险库。也可预览模拟趋势。";return}
+    try{
+      const a=insights.analyze(insightRows(),{currency,from,to}),t=a.total;
+      if(!a.days){$("insightStatus").textContent=currency+"：所选日期没有已保存记录。";return}
+      activeInsight=a;$("insightStatus").textContent=(insightDemo?"模拟资料｜":"")+currency+"｜"+a.rows[0].date+" 至 "+a.latest.date+"｜"+a.days+" 个有记录日期";
+      const values={insightDays:a.days,insightNet:api.format(t.netDelta),insightCredit:api.format(t.creditDelta),insightDebit:api.format(t.debitDelta),insightAbsolute:api.format(t.absoluteNet),insightExceptions:t.exceptions,insightExcluded:t.excluded,insightOffset:t.offsetDays};
+      for(const [id,value] of Object.entries(values))$(id).textContent=String(value);
+      $("insightCompare").textContent=a.previous?"最近记录 "+a.latest.date+" 净差 "+api.format(a.latest.netDelta)+"；前一有记录日期 "+a.previous.date+" 净差 "+api.format(a.previous.netDelta)+"；变化 "+(a.change>0n?"+":"")+api.format(a.change)+" "+currency+"。":"仅有一日记录，暂无前一记录可比较。";
+      $("insightPeak").textContent="最大绝对日净差："+a.peak.date+"，"+api.format(a.peak.netDelta)+" "+currency+"（带符号）。净差为零但仍有异常："+t.zeroNetExceptionDays+" 天。";
+      renderTrend();$("insightDisplay").hidden=false;updateInsightExports();
+    }catch(e){$("insightStatus").textContent=e.message}
+  }
+  function renderTrend(){
+    if(!activeInsight)return;const data=insights.chart(activeInsight,$("insightMetric").value),amount=!["exceptions","excluded"].includes(data.metric),chart=$("insightChart");
+    chart.replaceChildren();
+    for(const x of data.points){const row=document.createElement("div");row.className="trendRow";const date=document.createElement("span");date.textContent=x.date;row.append(date);
+      const bars=document.createElement("div");bars.className="trendBars";bars.setAttribute("aria-hidden","true");for(const negative of [true,false]){const p=document.createElement("progress");p.className=negative?"trendNegative":"trendPositive";p.max=10000;p.value=(negative?x.value<0n:x.value>0n)?x.scale:0;bars.append(p)}row.append(bars);
+      const number=document.createElement("strong");number.className=x.value<0n?"trendMinus":x.value>0n?"trendPlus":"";number.textContent=amount?api.format(x.value):String(x.value);number.setAttribute("aria-label",data.label+" "+number.textContent+(amount?" "+activeInsight.currency:""));row.append(number);chart.append(row);
+    }
+    $("insightScale").textContent=data.label+"｜最大绝对值 "+(amount?api.format(data.max)+" "+activeInsight.currency:String(data.max))+"；横条以此为满幅基准。";
+  }
+  $("insightPreview").onclick=()=>{insightDemo=!insightDemo;$("insightFrom").value=$("insightTo").value="";$("insightMetric").value="netDelta";refreshInsights()};
+  for(const id of ["insightCurrency","insightFrom","insightTo"])$(id).onchange=renderInsights;
+  $("insightMetric").onchange=renderTrend;
+  $("insightReset").onclick=()=>{$("insightFrom").value=$("insightTo").value="";renderInsights()};
+  $("insightExportCsv").onclick=()=>{if(activeInsight?.days&&!insightDemo)downloadText(api.exportHistory(activeInsight.rows),"FUTURE-X-Filtered-Daily-History.csv")};
+  $("insightExportXlsx").onclick=async()=>{if(!activeInsight?.days||insightDemo||insightExportBusy)return;insightExportBusy=true;updateInsightExports();try{const sheets=insights.workbook(activeInsight),bytes=await window.FXExcel.buildWorkbook(sheets);downloadBinary(bytes,"FUTURE-X-Management-Insights.xlsx")}catch(e){$("insightStatus").textContent="管理报表导出失败："+e.message}finally{insightExportBusy=false;updateInsightExports()}};
+  refreshInsights();
   const VAULT_KEY="future-x-finance-vault-12-v1";
   function refreshTemplateControls(){
     const bank=$("templateBank"),sel=$("templateSelect"),oldBank=bank.value,oldTemplate=sel.value;

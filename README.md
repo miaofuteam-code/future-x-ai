@@ -1,4 +1,4 @@
-# FUTURE X AI 12.0 Secure Vault (web) / 6.0 Commercial
+# FUTURE X AI 12.1 Management Insights (web) / 6.0 Commercial
 
 [Open FUTURE X AI](https://miaofuteam-code.github.io/future-x-ai/) · [Backend status](https://future-x-ai-core.miaofuteam.workers.dev/)
 
@@ -61,3 +61,6 @@ A bookkeeping review dashboard with explicit priority rules, a configurable abso
 
 ## 12.0 Secure Vault
 Opt-in local AES-256-GCM encrypted archives (PBKDF2-HMAC-SHA-256, 600,000 iterations; fresh random salt and IV). Encrypt daily report summaries and up to 30 reusable bank header-mapping templates to a downloadable file or browser ciphertext storage. Recover summaries/templates only with the passphrase; browser storage is not a backup. Full Excel report including review flags can be separately encrypted as a downloadable archive (up to 3 MiB unencrypted XLSX). The plaintext report is not persisted by the new archive feature. No bank credentials, cloud sync, password recovery, scheduled retrieval or enterprise security certification. See [Dual ledger reconciliation](FINANCE-DUAL.md).
+
+## 12.1 Management Insights
+Interactive date/currency-filtered daily summary dashboard, exact-cent signed and absolute totals, latest versus previous recorded date, peak difference, offset warning days, five trend metrics, filtered CSV and two-sheet management XLSX. Only recorded daily summaries are used, one currency at a time; no inference for missing dates or automatic exchange rate conversion. Isolated simulated preview, never exported or saved. Existing 12.0 vault format is unchanged.

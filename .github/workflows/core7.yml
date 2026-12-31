@@ -28,6 +28,7 @@ on:
       - 'finance-dual*'
       - 'finance-xlsx.js'
       - 'finance-vault.js'
+      - 'finance-insights.js'
       - 'tests/finance-xlsx-ui.cjs'
       - 'tests/finance-dual*.cjs'
       - 'commercial/build_assets.py'
@@ -47,7 +48,7 @@ jobs:
         with:
           node-version: '24'
       - name: Pure logic and existing backend regression tests
-        run: node --test tests/core7.test.mjs tests/team.test.mjs commercial/backend/entitlement.test.mjs tests/analytics.test.cjs tests/growth.test.cjs tests/pwa.test.cjs tests/finance-dual.test.cjs tests/finance-dual-vault.test.cjs
+        run: node --test tests/core7.test.mjs tests/team.test.mjs commercial/backend/entitlement.test.mjs tests/analytics.test.cjs tests/growth.test.cjs tests/pwa.test.cjs tests/finance-dual.test.cjs tests/finance-dual-vault.test.cjs tests/finance-dual-insights.test.cjs
       - name: Commercial asset isolation
         run: |
           python3 commercial/build_assets.py
@@ -75,6 +76,7 @@ jobs:
           node tests/finance-dual-multi.cjs
           node tests/finance-dual-review.cjs
           node tests/finance-dual-vault-ui.cjs
+          node tests/finance-dual-insights-ui.cjs
       - uses: actions/upload-artifact@v4
         if: success()
         with:
