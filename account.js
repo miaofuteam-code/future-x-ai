@@ -54,6 +54,7 @@
       (Number.isSafeInteger(session.referrals)?' · '+t('referrals')+' '+session.referrals:'') : '';
     renderReferral();
     renderRanking();
+    renderAchievements();
   }
   function referralLink(){const url=new URL(location.pathname,location.origin);url.searchParams.set('ref',session.invite);url.hash='account';return url.href}
   function renderReferral(){
@@ -83,6 +84,18 @@
     get('fxRankStatus').textContent=rankingState==='loading'?w[6]:rankingState==='error'?w[5]:ranking?w[2]+(ranking.myRank??w[3]):w[4];
     const list=get('fxRankList');list.replaceChildren();
     if(session&&ranking&&rankingState==='')ranking.top.forEach((row,i)=>{const li=document.createElement('li');li.textContent=w[7]+row.referrals;list.appendChild(li)});
+  }
+  function renderAchievements(){
+    const list=get('fxAchievementList');if(!list)return;
+    const lang=get('lang').value, l=lang==='zh-Hant'?1:lang==='zh-Hans'?2:0;
+    const labels=[['Referral achievements','推薦成就','推荐成就'],['Awaiting verified data','等待已確認數據','等待已确认数据'],['Next milestone: ','下一里程碑：','下一里程碑：'],['All milestones reached','已達成全部里程碑','已达成全部里程碑'],['Unlocked','已解鎖','已解锁'],['Locked','未解鎖','未解锁']];
+    const milestones=[[1,'🌱',['First referral','首次推薦','首次推荐']],[5,'🥈',['Connector','白銀推廣者','白银推广者']],[20,'🥇',['Ambassador','黃金大使','黄金大使']],[50,'💎',['Diamond','鑽石大使','钻石大使']],[100,'👑',['Legend','傳奇大使','传奇大使']]];
+    const n=session&&referralChecked&&Number.isSafeInteger(session.referrals)&&session.referrals>=0?session.referrals:null;
+    get('fxAchievementTitle').textContent=labels[0][l];list.replaceChildren();
+    const next=n===null?null:milestones.find(m=>m[0]>n);
+    const progress=get('fxAchievementProgress');progress.hidden=n===null;progress.max=next?next[0]:100;progress.value=n===null?0:Math.min(n,progress.max);
+    get('fxAchievementStatus').textContent=n===null?labels[1][l]:next?labels[2][l]+n+' / '+next[0]:labels[3][l];
+    milestones.forEach(([threshold,icon,names])=>{const li=document.createElement('li');li.textContent=icon+' '+names[l]+' · '+threshold+' · '+(n===null?labels[1][l]:labels[n>=threshold?4:5][l]);list.appendChild(li)});
   }
   async function loadRanking(){
     if(!session||busy)return;
