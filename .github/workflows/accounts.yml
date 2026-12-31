@@ -1,0 +1,31 @@
+name: FUTURE X account checks
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'commercial/global-account/**'
+      - 'tests/account-runtime.mjs'
+      - 'tests/account-live.mjs'
+      - '.github/workflows/accounts.yml'
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Read public health endpoints only
+        run: node tests/account-live.mjs
+      - name: Install isolated Workers simulator
+        if: "!cancelled()"
+        run: npm install --no-save --no-package-lock --no-audit --no-fund miniflare@4
+      - name: Test Worker and temporary D1 with synthetic data
+        if: "!cancelled()"
+        run: node tests/account-runtime.mjs
