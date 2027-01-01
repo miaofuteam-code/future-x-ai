@@ -29,6 +29,10 @@ jobs:
           for i in $(seq 1 12); do if curl -fsS http://127.0.0.1:8877/ >/dev/null; then break; fi; sleep 1; done
           node public-android/store/capture.cjs
           node tests/finance-currency-ui.cjs
+          node tests/finance-english-ui.cjs
+          node tests/finance-xlsx-ui.cjs
+          node tests/finance-dual-vault-ui.cjs
+          node tests/finance-dual-insights-ui.cjs
           cp public-android/store/LISTING.md dist/store/
       - uses: actions/setup-java@v5
         with:
@@ -117,6 +121,11 @@ jobs:
             python3 -c 'import re,subprocess,xml.etree.ElementTree as E; n=next(n for n in E.parse("ui.xml").iter("node") if "Open workspace" in ((n.get("text") or "")+(n.get("content-desc") or ""))); x1,y1,x2,y2=map(int,re.findall(r"\d+",n.get("bounds"))); subprocess.run(["adb","shell","input","tap",str((x1+x2)//2),str((y1+y2)//2)],check=True)'
             bash -c 'for i in 1 2 3 4 5 6; do sleep 3; adb shell uiautomator dump /sdcard/luna.xml || true; adb shell cat /sdcard/luna.xml > ui.xml || true; if grep -Fq "双流水对账" ui.xml && grep -Fq "选择 XLSX" ui.xml && grep -Fq "开始对账" ui.xml; then exit 0; fi; done; cat ui.xml; exit 1'
             adb exec-out screencap -p > android-finance.png
+            adb shell input keyevent 4
+            bash -c 'for i in 1 2 3 4 5 6; do sleep 3; adb shell uiautomator dump /sdcard/luna.xml || true; adb shell cat /sdcard/luna.xml > ui.xml || true; if grep -Fq "Open English workspace" ui.xml; then exit 0; fi; adb shell input swipe 500 1900 500 950 450 || true; done; cat ui.xml; exit 1'
+            python3 -c 'import re,subprocess,xml.etree.ElementTree as E; n=next(n for n in E.parse("ui.xml").iter("node") if "Open English workspace" in ((n.get("text") or "")+(n.get("content-desc") or ""))); x1,y1,x2,y2=map(int,re.findall(r"\d+",n.get("bounds"))); subprocess.run(["adb","shell","input","tap",str((x1+x2)//2),str((y1+y2)//2)],check=True)'
+            bash -c 'for i in 1 2 3 4 5 6; do sleep 3; adb shell uiautomator dump /sdcard/luna.xml || true; adb shell cat /sdcard/luna.xml > ui.xml || true; if grep -Fq "Reconciliation" ui.xml && grep -Fq "Choose XLSX" ui.xml; then exit 0; fi; done; cat ui.xml; exit 1'
+            adb exec-out screencap -p > android-finance-english.png
       - uses: actions/upload-artifact@v4
         with:
           name: Luna-Finance-Android-Smoke-Screenshots

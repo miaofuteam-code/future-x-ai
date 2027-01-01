@@ -3,13 +3,14 @@
   const api=factory();if(typeof module==="object"&&module.exports)module.exports=api;else root.FXVault=api;
 })(typeof globalThis!=="undefined"?globalThis:this,function(){
   "use strict";
+  const L=(zh,en)=>typeof document!=="undefined"&&document.documentElement.lang==="en"?en:zh;
   const FORMAT="FUTURE-X-FINANCE-VAULT",VERSION=1,ITERATIONS=600000,MAX_REPORT=3*1024*1024,MAX_PLAIN=5*1024*1024,MAX_ENVELOPE=8*1024*1024;
   const enc=new TextEncoder(),dec=new TextDecoder("utf-8",{fatal:true});
   const AAD=enc.encode(FORMAT+"|"+VERSION+"|PBKDF2-HMAC-SHA256|"+ITERATIONS+"|AES-256-GCM");
-  const fail=()=>{throw Error("保险库格式或内容无效 / Invalid vault format or content")};
+  const fail=()=>{throw Error(L("保险库格式或内容无效 / Invalid vault format or content","Invalid vault format or content"))};
   const need=x=>{if(!x)fail()};
-  function cryptoAPI(){const c=globalThis.crypto;if(!c?.subtle||!c.getRandomValues)throw Error("需要支持 Web Crypto 的安全 HTTPS 浏览器 / Secure Web Crypto required");return c}
-  function checkPassword(password){if(typeof password!=="string"||password.length<12||password.length>256||!password.trim())throw Error("密码须为 12 至 256 字符 / Password length 12–256");}
+  function cryptoAPI(){const c=globalThis.crypto;if(!c?.subtle||!c.getRandomValues)throw Error(L("需要支持 Web Crypto 的安全 HTTPS 浏览器 / Secure Web Crypto required","Secure Web Crypto required"));return c}
+  function checkPassword(password){if(typeof password!=="string"||password.length<12||password.length>256||!password.trim())throw Error(L("密码须为 12 至 256 字符 / Password length 12–256","Password length 12–256"));}
   function b64(bytes){let s="";for(let i=0;i<bytes.length;i+=16384)s+=String.fromCharCode(...bytes.subarray(i,i+16384));return btoa(s)}
   function unb64(s,max){need(typeof s==="string"&&s.length<=Math.ceil(max/3)*4&&s.length%4===0&&/^[A-Za-z0-9+/]*={0,2}$/.test(s));let raw;try{raw=atob(s)}catch{fail()}need(raw.length<=max);return Uint8Array.from(raw,c=>c.charCodeAt(0))}
   async function key(c,password,salt){const secret=enc.encode(password);try{const base=await c.subtle.importKey("raw",secret,"PBKDF2",false,["deriveKey"]);return await c.subtle.deriveKey({name:"PBKDF2",hash:"SHA-256",salt,iterations:ITERATIONS},base,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])}finally{secret.fill(0)}}
@@ -25,7 +26,7 @@
     const salt=unb64(e.salt,16),iv=unb64(e.iv,12),data=unb64(e.data,MAX_PLAIN+16);need(salt.length===16&&iv.length===12&&data.length>=17);
     const c=cryptoAPI(),k=await key(c,password,salt);let rawPlain;
     try{rawPlain=new Uint8Array(await c.subtle.decrypt({name:"AES-GCM",iv,additionalData:AAD,tagLength:128},k,data));return JSON.parse(dec.decode(rawPlain))}
-    catch{throw Error("密码错误或保险库已损坏 / Incorrect password or damaged archive")}
+    catch{throw Error(L("密码错误或保险库已损坏 / Incorrect password or damaged archive","Incorrect password or damaged archive"))}
     finally{if(rawPlain)rawPlain.fill(0)}
   }
   function cleanText(v,max){need(typeof v==="string"&&v.trim().length>0&&v.length<=max&&!/[\u0000-\u001f\u007f]/.test(v));return v.trim()}
@@ -39,11 +40,11 @@
   }
   function applyTemplate(template,table){
     const t=validateTemplate(template);need(Array.isArray(table.header));const map={mode:t.mode};
-    for(const k of keys(t.mode)){const matches=[];table.header.forEach((h,i)=>{if(headerKey(h)===headerKey(t.columns[k]))matches.push(i)});if(matches.length!==1)throw Error("模板栏位缺少或重复："+t.columns[k]+" / Missing or ambiguous header");map[k]=matches[0]}
+    for(const k of keys(t.mode)){const matches=[];table.header.forEach((h,i)=>{if(headerKey(h)===headerKey(t.columns[k]))matches.push(i)});if(matches.length!==1)throw Error(L("模板栏位缺少或重复：","Template column missing or duplicated: ")+t.columns[k]+" / Missing or ambiguous header");map[k]=matches[0]}
     return map;
   }
   function saveTemplate(templates,template){
-    const t=validateTemplate(template),list=templates.filter(x=>headerKey(x.name)!==headerKey(t.name));if(list.length>=30)throw Error("最多 30 个栏位模板 / 30 template limit");
+    const t=validateTemplate(template),list=templates.filter(x=>headerKey(x.name)!==headerKey(t.name));if(list.length>=30)throw Error(L("最多 30 个栏位模板 / 30 template limit","30 template limit"));
     return [...list,t].sort((a,b)=>a.name.localeCompare(b.name));
   }
   const counts=["bankCount","platformRows","bankRows","exceptions","excluded"],amounts=["creditDelta","debitDelta","netDelta"];

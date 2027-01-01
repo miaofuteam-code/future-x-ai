@@ -8,7 +8,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
  fs.mkdirSync('dist/store',{recursive:true});await page.screenshot({path:'dist/store/01-home.png'});await page.locator('a.primary').click();await page.locator('#settlementDemo').click();await page.locator('#settlementTitle').scrollIntoViewIfNeeded();assert.match(await page.locator('#settlementRows').textContent(),/-0.89/);await page.screenshot({path:'dist/store/02-settlement.png'});
  const download=page.waitForEvent('download');await page.locator('#exportSettlement').click();assert.match(fs.readFileSync(await (await download).path(),'utf8'),/-0.89/);
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
- await page.locator('nav a').click();await page.locator('a[href="privacy.html"]').click();assert.match(await page.locator('body').textContent(),/no internet permission/);await page.screenshot({path:'dist/store/03-privacy.png'});
+ await page.locator('nav a[href="./index.html"]').click();await page.locator('a[href="privacy.html"]').click();assert.match(await page.locator('body').textContent(),/no internet permission/);await page.screenshot({path:'dist/store/03-privacy.png'});
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  const icon=await browser.newPage({viewport:{width:512,height:512}});await icon.setContent('<body style="margin:0;background:#0b1428;display:flex;height:100vh;align-items:center;justify-content:center"><img src="http://127.0.0.1:8877/luna-brand.svg" width="512" height="512"></body>');await icon.locator('img').evaluate(n=>n.decode());await icon.screenshot({path:'dist/store/icon-512.png'});
  console.log('PASS: public local workspace, sample settlement, CSV export, privacy, screenshots');

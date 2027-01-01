@@ -9,7 +9,7 @@
 **Android:** 8.0+ (min SDK 26; target 36)
 **Author:** FUTURE X AI Project Team (brand proposed, not a claim of registered company; owner must confirm public author identity and distribution rights)
 **Nationality:** Malaysia, pending owner confirmation of public listing details
-**Languages:** Chinese-first workspace; bilingual introductory and privacy pages, not a fully translated English UI.
+**Languages:** Chinese and English finance workspaces; bilingual introductory and privacy pages.
 **Official website:** Existing FUTURE X public project page; confirm correct public URL and add this edition's accurate product and privacy page before submission. No site changes authorized yet.
 **License:** Do not select an open license without owner confirmation of rights. Proposed proprietary if owner confirms.
 **Support:** Existing project contact may be used only with owner approval for public display.
@@ -18,7 +18,7 @@
 
 ## English
 **Short (≤70 characters):** Compare bank and platform records privately on your phone.
-**Description:** Luna Finance helps small businesses compare transaction records from a platform and up to five bank sources directly on their Android device. Import CSV, TSV or XLSX records, choose the matching columns, review missing transactions, duplicate references and amount differences, and export reconciliation reports. Settlement batch totals can be checked for manual review; equal totals do not prove that payments match. The workspace checks recognised currency columns against a selected currency, supports 22 selected currency codes and explicit decimal formats for text files, and rejects identifiable mixed currencies. It does not exchange currencies; verify unlabeled records manually. Optional encrypted local archives preserve daily summaries and mapping templates. The workspace is primarily in Chinese, with bilingual introductory information. This standalone edition has no account registration, cloud AI chat, payment processing or ads. Verify all financial results against original records.
+**Description:** Luna Finance helps small businesses compare transaction records from a platform and up to five bank sources directly on their Android device. Import CSV, TSV or XLSX records, choose the matching columns, review missing transactions, duplicate references and amount differences, and export reconciliation reports. Settlement batch totals can be checked for manual review; equal totals do not prove that payments match. The workspace checks recognised currency columns against a selected currency, supports 22 selected currency codes and explicit decimal formats for text files, and rejects identifiable mixed currencies. It does not exchange currencies; verify unlabeled records manually. Optional encrypted local archives preserve daily summaries and mapping templates. Choose a Chinese or English workspace; financial data stays on the device. This standalone edition has no account registration, cloud AI chat, payment processing or ads. Verify all financial results against original records.
 **Release notes:** Local reconciliation, settlement checks, 22 selected currency codes with 0/2 minor-unit validation, explicit text number formats, CSV/XLSX reporting, and an optional encrypted local archive.
 
 ## 繁體中文

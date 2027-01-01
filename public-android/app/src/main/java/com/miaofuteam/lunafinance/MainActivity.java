@@ -19,17 +19,18 @@ import java.util.Collections;
 
 public final class MainActivity extends Activity {
  private static final String ORIGIN="https://appassets.androidplatform.net";
- private static final String HOME=ORIGIN+"/assets/index.html", FINANCE=ORIGIN+"/assets/finance-dual.html", PRIVACY=ORIGIN+"/assets/privacy.html";
+ private static final String HOME=ORIGIN+"/assets/index.html", FINANCE=ORIGIN+"/assets/finance-dual.html", FINANCE_EN=ORIGIN+"/assets/finance-dual-en.html", PRIVACY=ORIGIN+"/assets/privacy.html";
  private static final int OPEN=100, SAVE=101;
  private WebView web;
  private FrameLayout root;
  private ValueCallback<Uri[]> pendingFile;
  private byte[] pendingExport;
- private boolean trustedPage(String u){return HOME.equals(u)||FINANCE.equals(u)||PRIVACY.equals(u);}
+ private boolean financePage(String u){return FINANCE.equals(u)||FINANCE_EN.equals(u);}
+ private boolean trustedPage(String u){return HOME.equals(u)||financePage(u)||PRIVACY.equals(u);}
  private static boolean trustedAsset(Uri u){
   if (!"https".equals(u.getScheme()) || !"appassets.androidplatform.net".equals(u.getHost()) || u.getPort()!=-1 || u.getUserInfo()!=null || u.getFragment()!=null)return false;
   String p=u.getPath();
-  return p!=null && p.matches("/assets/(index\\.html|privacy\\.html|finance-dual\\.html|finance-dual\\.css|finance-dual\\.js|finance-dual-ui\\.js|finance-xlsx\\.js|finance-vault\\.js|finance-insights\\.js|home\\.css|luna-brand\\.svg)");
+  return p!=null && p.matches("/assets/(index\\.html|privacy\\.html|finance-dual\\.html|finance-dual-en\\.html|finance-dual\\.css|finance-dual\\.js|finance-dual-ui\\.js|finance-xlsx\\.js|finance-vault\\.js|finance-insights\\.js|home\\.css|luna-brand\\.svg)");
  }
  @SuppressWarnings("SetJavaScriptEnabled")
  @Override public void onCreate(Bundle b){
@@ -54,7 +55,7 @@ public final class MainActivity extends Activity {
   web.setWebChromeClient(new WebChromeClient(){
    @Override public void onPermissionRequest(PermissionRequest p){p.deny();}
    @Override public boolean onShowFileChooser(WebView v,ValueCallback<Uri[]> cb,FileChooserParams p){
-    if(!FINANCE.equals(web.getUrl())){cb.onReceiveValue(null);return true;}
+    if(!financePage(web.getUrl())){cb.onReceiveValue(null);return true;}
     if(pendingFile!=null)pendingFile.onReceiveValue(null);pendingFile=cb;
     Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("*/*");
     try{startActivityForResult(i,OPEN);}catch(ActivityNotFoundException e){pendingFile.onReceiveValue(null);pendingFile=null;toast("No document provider");}return true;
@@ -62,7 +63,7 @@ public final class MainActivity extends Activity {
   });
   if(WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)){
    WebViewCompat.addWebMessageListener(web,"FutureXNative",Collections.singleton(ORIGIN),(v,m,o,main,reply)->{
-    if(!main||!FINANCE.equals(v.getUrl())||!(ORIGIN.equals(o.toString())||(ORIGIN+"/").equals(o.toString())))return;
+    if(!main||!financePage(v.getUrl())||!(ORIGIN.equals(o.toString())||(ORIGIN+"/").equals(o.toString())))return;
     try{String raw=m.getData();if(raw==null||raw.length()>12*1024*1024)return;JSONObject j=new JSONObject(raw);if("saveFinance".equals(j.optString("action")))save(j);}catch(Exception e){toast("Invalid export");}
    });
   }

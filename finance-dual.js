@@ -4,8 +4,9 @@
   if(typeof module==="object"&&module.exports)module.exports=api;else root.FXDual=api;
 })(typeof globalThis!=="undefined"?globalThis:this,function(){
   "use strict";
+  const L=(zh,en)=>typeof document!=="undefined"&&document.documentElement.lang==="en"?en:zh;
   const LIMIT=2000000,ROWS=10000,COLS=128;
-  const ERR={match:"一致 / Matched",difference:"金额差异 / Amount mismatch",missingBank:"银行缺少 / Missing in bank",missingPlatform:"平台缺少 / Missing in platform",duplicate:"重复编号 / Duplicate reference",invalid:"无效记录 / Invalid record"};
+  const ERR={match:L("一致 / Matched","Matched"),difference:L("金额差异 / Amount mismatch","Amount mismatch"),missingBank:L("银行缺少 / Missing in bank","Missing in bank"),missingPlatform:L("平台缺少 / Missing in platform","Missing in platform"),duplicate:L("重复编号 / Duplicate reference","Duplicate reference"),invalid:L("无效记录 / Invalid record","Invalid record")};
   function detect(text){
     const counts={",":0,"\t":0,";":0};let quoted=false;
     for(let i=0;i<text.length;i++){const c=text[i];if(c==='"'){if(quoted&&text[i+1]==='"'){i++;continue}quoted=!quoted;continue}
@@ -14,25 +15,25 @@
     return counts[";"]>counts[","]?";":",";
   }
   function parse(raw){
-    if(typeof raw!=="string"||raw.length>LIMIT)throw Error("文件超过 2 MB 文本限制 / Text is too large");
-    const text=raw.replace(/^\uFEFF/,"");if(text.includes("\uFFFD"))throw Error("请以 UTF-8 保存文件 / Invalid UTF-8 text");
+    if(typeof raw!=="string"||raw.length>LIMIT)throw Error(L("文件超过 2 MB 文本限制 / Text is too large","Text is too large"));
+    const text=raw.replace(/^\uFEFF/,"");if(text.includes("\uFFFD"))throw Error(L("请以 UTF-8 保存文件 / Invalid UTF-8 text","Invalid UTF-8 text"));
     const delim=detect(text.trimStart());let all=[],row=[],field="",quoted=false,closed=false;
-    const endField=()=>{row.push(field);if(row.length>COLS)throw Error("最多 128 列 / Too many columns");field="";closed=false};
-    const endRow=()=>{endField();all.push(row);row=[];if(all.length>ROWS+1)throw Error("最多 10,000 笔资料 / Too many rows")};
+    const endField=()=>{row.push(field);if(row.length>COLS)throw Error(L("最多 128 列 / Too many columns","Too many columns"));field="";closed=false};
+    const endRow=()=>{endField();all.push(row);row=[];if(all.length>ROWS+1)throw Error(L("最多 10,000 笔资料 / Too many rows","Too many rows"))};
     for(let i=0;i<text.length;i++){
       const c=text[i];
       if(quoted){if(c==='"'){if(text[i+1]==='"'){field+='"';i++}else{quoted=false;closed=true}}else field+=c;continue}
       if(c===delim){endField();continue}
       if(c==="\r"||c==="\n"){if(c==="\r"&&text[i+1]==="\n")i++;endRow();continue}
-      if(closed)throw Error("CSV 引号格式错误 / Invalid character after closing quote");
-      if(c==='"'){if(field.length!==0)throw Error("CSV 引号格式错误 / Invalid quote");quoted=true}else field+=c;
+      if(closed)throw Error(L("CSV 引号格式错误 / Invalid character after closing quote","Invalid character after closing quote"));
+      if(c==='"'){if(field.length!==0)throw Error(L("CSV 引号格式错误 / Invalid quote","Invalid quote"));quoted=true}else field+=c;
     }
-    if(quoted)throw Error("CSV 引号未关闭 / Unclosed quote");
+    if(quoted)throw Error(L("CSV 引号未关闭 / Unclosed quote","Unclosed quote"));
     if(field.length||row.length||closed)endRow();
     const kept=all.map((cells,i)=>({cells,row:i+1})).filter(x=>x.cells.some(v=>v.trim()!==""));
-    if(!kept.length||kept[0].cells.length<2)throw Error("需要标题及至少两个栏位 / Header with at least two columns required");
+    if(!kept.length||kept[0].cells.length<2)throw Error(L("需要标题及至少两个栏位 / Header with at least two columns required","Header with at least two columns required"));
     const header=kept.shift().cells.map((x,i)=>x.trim()||("Column "+(i+1)));
-    if(!kept.length)throw Error("没有交易记录 / No transaction rows");
+    if(!kept.length)throw Error(L("没有交易记录 / No transaction rows","No transaction rows"));
     return {header,rows:kept};
   }
   // Selected market codes, verified against the SIX ISO 4217 List One (2026-09-17).
@@ -43,17 +44,17 @@
   const currencyHeaders=new Set(["currency","currencycode","ccy","currencyiso","transactioncurrency","settlementcurrency","paymentcurrency","币别","幣別","币种","幣種","货币","貨幣","matawang","matauang","tiềntệ","สกุลเงิน"]);
   const knownCurrency=x=>typeof x==="string"&&Object.hasOwn(CURRENCIES,x);
   function currencyCheck(sources,code=""){
-    if(code&&!knownCurrency(code))throw Error("暫不支援此幣別 / Unsupported currency: "+code);
+    if(code&&!knownCurrency(code))throw Error(L("暫不支援此幣別 / Unsupported currency: ","Unsupported currency: ")+code);
     const verified=[],unlabelled=[];
     for(const {label,table} of sources){
       const ix=table.header.map((x,i)=>currencyHeaders.has(currencyHeader(x))?i:-1).filter(i=>i>=0);
       if(!ix.length){unlabelled.push(label);continue}
-      if(ix.length!==1)throw Error(label+": 多個幣別欄，請只保留對應金額的幣別欄 / Multiple currency columns");
-      if(!code)throw Error(label+": 已偵測幣別欄，請先指定單一報告幣別 / Select report currency first");
+      if(ix.length!==1)throw Error(label+L(": 多個幣別欄，請只保留對應金額的幣別欄 / Multiple currency columns",": Multiple currency columns"));
+      if(!code)throw Error(label+L(": 已偵測幣別欄，請先指定單一報告幣別 / Select report currency first",": Select report currency first"));
       for(const row of table.rows){
         const actual=String(row.cells[ix[0]]??"").trim().toUpperCase();
         if(row.invalidCols?.includes(ix[0])||!knownCurrency(actual)||actual!==code)
-          throw Error(label+" 行 "+row.row+": 幣別不一致、缺少或無效；須分幣別處理 / Mixed, missing or invalid currency");
+          throw Error(label+L(" 行 "," row ")+row.row+L(": 幣別不一致、缺少或無效；須分幣別處理 / Mixed, missing or invalid currency",": Mixed, missing or invalid currency"));
       }
       verified.push(label);
     }
@@ -68,32 +69,32 @@
     if(s.startsWith("(")&&s.endsWith(")")){neg=true;s=s.slice(1,-1)}
     else if(s[0]==="-"||s[0]==="+"){neg=s[0]==="-";s=s.slice(1)}
     if(numberFormat==="decimal-comma"){
-      if(!/^(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d{1,2})?$/.test(s))throw Error("金額格式錯誤 / Invalid decimal-comma amount");
+      if(!/^(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d{1,2})?$/.test(s))throw Error(L("金額格式錯誤 / Invalid decimal-comma amount","Invalid decimal-comma amount"));
       s=s.replaceAll(".","").replace(",",".");
     }else if(numberFormat!=="decimal-dot")throw Error("Unknown number format");
-    if(!/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(s))throw Error("金额格式不正确 / Invalid amount");
-    const [a,b=""]=s.replaceAll(",","").split(".");if(a.length>15)throw Error("金额过大 / Amount too large");
+    if(!/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(s))throw Error(L("金额格式不正确 / Invalid amount","Invalid amount"));
+    const [a,b=""]=s.replaceAll(",","").split(".");if(a.length>15)throw Error(L("金额过大 / Amount too large","Amount too large"));
     if(currency&&!knownCurrency(currency))throw Error("Unsupported currency");
-    if(currency&&CURRENCIES[currency]===0&&/[1-9]/.test(b))throw Error(currency+" 不允許非零小數金額 / Nonzero fractional amount not allowed");
+    if(currency&&CURRENCIES[currency]===0&&/[1-9]/.test(b))throw Error(currency+L(" 不允許非零小數金額 / Nonzero fractional amount not allowed"," Nonzero fractional amount not allowed"));
     const n=BigInt(a)*100n+BigInt(b.padEnd(2,"0"));return neg?-n:n;
   }
   function format(n){if(n===null||n===undefined)return "";const neg=n<0n;if(neg)n=-n;return (neg?"-":"")+(n/100n).toString()+"."+(n%100n).toString().padStart(2,"0")}
   function normalize(table,map){
     const validIndex=i=>Number.isInteger(i)&&i>=0&&i<table.header.length;
     const indices=map.mode==="split"?[map.ref,map.debit,map.credit]:[map.ref,map.amount];
-    if((map.mode!=="split"&&map.mode!=="signed")||!indices.every(validIndex)||new Set(indices).size!==indices.length)throw Error("请选取不同的正确栏位 / Map distinct columns");
+    if((map.mode!=="split"&&map.mode!=="signed")||!indices.every(validIndex)||new Set(indices).size!==indices.length)throw Error(L("请选取不同的正确栏位 / Map distinct columns","Map distinct columns"));
     return table.rows.map(({cells,row,invalidCols=[]})=>{
       let raw=(cells[map.ref]??"").trim();const ref=raw.length>0&&raw.length<=128&&!/[\u0000-\u001f\u007f]/.test(raw)?raw:"";
       const out={ref,row,amount:null,error:""};
       try{
-        if(!ref)throw Error("缺少或无效编号 / Missing or invalid reference");
-        if(cells.length!==table.header.length)throw Error("栏位数不符 / Column count mismatch");
-        if(indices.some(i=>invalidCols.includes(i)))throw Error("选取栏位包含公式或 Excel 错误，请转换为数值 / Formula or Excel error in selected columns");
+        if(!ref)throw Error(L("缺少或无效编号 / Missing or invalid reference","Missing or invalid reference"));
+        if(cells.length!==table.header.length)throw Error(L("栏位数不符 / Column count mismatch","Column count mismatch"));
+        if(indices.some(i=>invalidCols.includes(i)))throw Error(L("选取栏位包含公式或 Excel 错误，请转换为数值 / Formula or Excel error in selected columns","Formula or Excel error in selected columns"));
         if(map.mode==="split"){
           const d=cells[map.debit].trim(),c=cells[map.credit].trim();
-          if(!d&&!c)throw Error("借贷金额皆空白 / Both amounts blank");
+          if(!d&&!c)throw Error(L("借贷金额皆空白 / Both amounts blank","Both amounts blank"));
           const debit=d?cents(d,map.numberFormat,map.currency):0n,credit=c?cents(c,map.numberFormat,map.currency):0n;
-          if(debit<0n||credit<0n||(debit!==0n&&credit!==0n))throw Error("借贷须为非负且仅一边有金额 / Invalid debit-credit pair");
+          if(debit<0n||credit<0n||(debit!==0n&&credit!==0n))throw Error(L("借贷须为非负且仅一边有金额 / Invalid debit-credit pair","Invalid debit-credit pair"));
           out.amount=credit-debit;
         }else out.amount=cents(cells[map.amount],map.numberFormat,map.currency);
       }catch(err){out.error=err.message}
@@ -124,10 +125,10 @@
   }
   // Merge independently normalized sources without rewriting reference IDs or discarding duplicates.
   function combineBanks(sources){
-    if(!Array.isArray(sources)||!sources.length||sources.length>5)throw Error("银行来源须为 1 至 5 份 / Select 1–5 sources");
+    if(!Array.isArray(sources)||!sources.length||sources.length>5)throw Error(L("银行来源须为 1 至 5 份 / Select 1–5 sources","Select 1–5 sources"));
     let count=0;const seen=new Set();
-    for(const s of sources){if(typeof s.label!=="string"||!s.label.trim()||s.label.length>80||seen.has(s.label)||!Array.isArray(s.rows)||!s.rows.length)throw Error("银行来源名称或记录无效 / Invalid bank source");seen.add(s.label);count+=s.rows.length;}
-    if(count>ROWS)throw Error("银行合计最多 10,000 笔 / Combined bank limit is 10,000 rows");
+    for(const s of sources){if(typeof s.label!=="string"||!s.label.trim()||s.label.length>80||seen.has(s.label)||!Array.isArray(s.rows)||!s.rows.length)throw Error(L("银行来源名称或记录无效 / Invalid bank source","Invalid bank source"));seen.add(s.label);count+=s.rows.length;}
+    if(count>ROWS)throw Error(L("银行合计最多 10,000 笔 / Combined bank limit is 10,000 rows","Combined bank limit is 10,000 rows"));
     return sources.flatMap(s=>s.rows.map(x=>({...x,source:s.label})));
   }
   function bankSources(entries){
@@ -144,12 +145,12 @@
   }
   function sourceLocation(row){return (row.source?row.source+" / ":"")+row.row;}
   function dailySnapshot(result,date,currency){
-    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date.slice(0,4)==="0000"||!/^([A-Z]{3})$/.test(currency))throw Error("请选择有效日期及三个英文字母的币别 / Select a valid date and currency");
-    const stamp=new Date(date+"T00:00:00Z");if(!Number.isFinite(stamp.getTime())||stamp.toISOString().slice(0,10)!==date)throw Error("日期无效 / Invalid date");
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date.slice(0,4)==="0000"||!/^([A-Z]{3})$/.test(currency))throw Error(L("请选择有效日期及三个英文字母的币别 / Select a valid date and currency","Select a valid date and currency"));
+    const stamp=new Date(date+"T00:00:00Z");if(!Number.isFinite(stamp.getTime())||stamp.toISOString().slice(0,10)!==date)throw Error(L("日期无效 / Invalid date","Invalid date"));
     return {date,currency,bankCount:result.sources.length,platformRows:result.platformRows,bankRows:result.bankRows,creditDelta:result.audit.creditDelta,debitDelta:result.audit.debitDelta,netDelta:result.delta,exceptions:result.entries.length-result.counts.match,excluded:result.excludedP+result.excludedB};
   }
   function saveSnapshot(history,snapshot){
-    const next=history.filter(x=>x.date!==snapshot.date||x.currency!==snapshot.currency);if(next.length>=90)throw Error("最多 90 组日期及币别 / 90 daily records maximum");
+    const next=history.filter(x=>x.date!==snapshot.date||x.currency!==snapshot.currency);if(next.length>=90)throw Error(L("最多 90 组日期及币别 / 90 daily records maximum","90 daily records maximum"));
     return [...next,snapshot].sort((a,b)=>b.date.localeCompare(a.date)||a.currency.localeCompare(b.currency));
   }
   function exportHistory(history){
@@ -168,7 +169,7 @@
     for(const ref of new Set([...maps[0].keys(),...maps[1].keys()])){
       const p=maps[0].get(ref)||[],b=maps[1].get(ref)||[];
       let pAmount=null,bAmount=null,delta=null,kind,note="";
-      if(p.length>1||b.length>1){kind="duplicate";note="平台 "+p.length+" / 银行 "+b.length+" rows; excluded";}
+      if(p.length>1||b.length>1){kind="duplicate";note=L("平台 ","Platform ")+p.length+L(" / 银行 "," / Bank ")+b.length+" rows; excluded";}
       else if(p.some(x=>x.error)||b.some(x=>x.error)){kind="invalid";note=[...p,...b].map(x=>x.error).filter(Boolean).join("; ")}
       else{
         pAmount=p.length?p[0].amount:null;bAmount=b.length?b[0].amount:null;
@@ -206,17 +207,17 @@
     return "\uFEFF"+[head.map(x=>safeCell(x)),...rows].map(x=>x.join(",")).join("\r\n");
   }
   // Review priority is an explicit bookkeeping rule, not a fraud or credit-risk estimate.
-  const PRIORITY={high:"高优先 / High",medium:"一般复核 / Review",matched:"一致 / Matched"};
+  const PRIORITY={high:L("高优先 / High","High"),medium:L("一般复核 / Review","Review"),matched:L("一致 / Matched","Matched")};
   const abs=n=>n<0n?-n:n;
   function buildReview(result,threshold=10000n,reviewed=new Set()){
-    if(typeof threshold!=="bigint"||threshold<0n)throw Error("门槛须为非负金额 / Use a nonnegative threshold");
+    if(typeof threshold!=="bigint"||threshold<0n)throw Error(L("门槛须为非负金额 / Use a nonnegative threshold","Use a nonnegative threshold"));
     const totals={high:0,medium:0,matched:0,reviewed:0,pending:0,unknown:0,absoluteDelta:0n};
     const items=result.entries.map((entry,index)=>{
       const absDelta=entry.delta===null?null:abs(entry.delta);let priority,reason;
-      if(entry.kind==="match"){priority="matched";reason="编号和金额一致 / Exact reference and amount";}
-      else if(entry.kind==="duplicate"||entry.kind==="invalid"){priority="high";reason="重复或无效记录，无法可靠量化 / Duplicate or invalid; unquantified";totals.unknown++}
-      else if(absDelta!==null&&absDelta>=threshold){priority="high";reason="绝对差额达到门槛 / Absolute difference meets threshold"}
-      else{priority="medium";reason="异常低于门槛 / Exception below threshold"}
+      if(entry.kind==="match"){priority="matched";reason=L("编号和金额一致 / Exact reference and amount","Exact reference and amount");}
+      else if(entry.kind==="duplicate"||entry.kind==="invalid"){priority="high";reason=L("重复或无效记录，无法可靠量化 / Duplicate or invalid; unquantified","Duplicate or invalid; unquantified");totals.unknown++}
+      else if(absDelta!==null&&absDelta>=threshold){priority="high";reason=L("绝对差额达到门槛 / Absolute difference meets threshold","Absolute difference meets threshold")}
+      else{priority="medium";reason=L("异常低于门槛 / Exception below threshold","Exception below threshold")}
       const done=priority!=="matched"&&reviewed.has(index);totals[priority]++;
       if(priority!=="matched"){if(done)totals.reviewed++;else totals.pending++;if(absDelta!==null)totals.absoluteDelta+=absDelta;}
       return {entry,index,priority,reason,absDelta,reviewed:done};
@@ -225,7 +226,7 @@
   }
   function filterReview(review,opts={}){
     const {status="exceptions",priority="all",source="all",query="",amount=null,reviewState="all",sort="priority"}=opts;
-    if(amount!==null&&(typeof amount!=="bigint"||amount<0n))throw Error("金额搜索须为非负金额 / Invalid amount search");
+    if(amount!==null&&(typeof amount!=="bigint"||amount<0n))throw Error(L("金额搜索须为非负金额 / Invalid amount search","Invalid amount search"));
     const q=String(query).trim().toLowerCase();
     const arr=review.items.filter(x=>{
       const e=x.entry;
