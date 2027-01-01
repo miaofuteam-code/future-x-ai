@@ -6,7 +6,7 @@ android {
   applicationId 'com.miaofuteam.futurexai.lunafinance'
   minSdk 26
   targetSdk 36
-  versionCode 10001
+  versionCode Integer.parseInt(System.getenv('FX_PUBLIC_VERSION_CODE') ?: '10001')
   versionName '0.1.0-beta'
  }
  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }

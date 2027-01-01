@@ -41,14 +41,16 @@ jobs:
           packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
       - name: Build isolated packages
         working-directory: public-android
-        run: gradle --no-daemon :app:assembleDebug :app:assembleRelease
+        run: |
+          export FX_PUBLIC_VERSION_CODE=$((10000+GITHUB_RUN_NUMBER))
+          gradle --no-daemon :app:assembleDebug :app:assembleRelease
       - name: Inspect candidate and private internal test
         run: |
           mkdir -p dist/candidate dist/internal
           cp public-android/app/build/outputs/apk/release/app-release-unsigned.apk dist/candidate/Luna-Finance-Beta-UNSIGNED.apk
           cp public-android/app/build/outputs/apk/debug/app-debug.apk dist/internal/Luna-Finance-Internal-Test.apk
           aapt="$ANDROID_HOME/build-tools/36.0.0/aapt"
-          "$aapt" dump badging dist/candidate/*.apk | grep -F "package: name='com.miaofuteam.futurexai.lunafinance' versionCode='10001'"
+          "$aapt" dump badging dist/candidate/*.apk | grep -F "package: name='com.miaofuteam.futurexai.lunafinance' versionCode='$((10000+GITHUB_RUN_NUMBER))'"
           "$aapt" dump badging dist/internal/*.apk | grep -F "package: name='com.miaofuteam.futurexai.lunafinance.internal'"
           if "$aapt" dump permissions dist/candidate/*.apk | grep -E 'android.permission.INTERNET|com.android.vending.BILLING'; then exit 1; fi
           if "$aapt" dump badging dist/candidate/*.apk | grep -q application-debuggable; then exit 1; fi
@@ -119,4 +121,51 @@ jobs:
           name: Luna-Finance-Android-Smoke-Screenshots
           path: android-*.png
           retention-days: 7
+          if-no-files-found: error
+  sign:
+    if: github.ref == 'refs/heads/luna-uptodown-prep-20270101'
+    needs: [build, android-smoke]
+    environment: luna-finance-public-signing
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Luna-Finance-UNSIGNED-NOT-FOR-DISTRIBUTION
+          path: candidate
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'build-tools;36.0.0'
+      - name: Sign candidate with dedicated release key and verify pinned certificate
+        env:
+          PUBLIC_KEY_B64: ${{ secrets.PUBLIC_KEY_B64 }}
+          PUBLIC_CERT_B64: ${{ secrets.PUBLIC_CERT_B64 }}
+          PUBLIC_CERT_SHA256: ${{ vars.PUBLIC_CERT_SHA256 }}
+        run: |
+          set -eu
+          test -n "$PUBLIC_KEY_B64" && test -n "$PUBLIC_CERT_B64" && test -n "$PUBLIC_CERT_SHA256"
+          umask 077
+          key_dir=$(mktemp -d)
+          trap 'rm -rf "$key_dir"' EXIT
+          printf '%s' "$PUBLIC_KEY_B64" | base64 -d > "$key_dir/key.pk8"
+          printf '%s' "$PUBLIC_CERT_B64" | base64 -d > "$key_dir/cert.der"
+          digest=$(sha256sum "$key_dir/cert.der" | cut -d' ' -f1)
+          test "$digest" = "$PUBLIC_CERT_SHA256"
+          test "$digest" = '78124906bcab32dba90e36273d243362fa3fcdc23fb80a906c6c174d931ac7bf'
+          (cd candidate && sha256sum -c SHA256SUMS.txt)
+          mkdir -p signed
+          apksigner="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          aapt="$ANDROID_HOME/build-tools/36.0.0/aapt"
+          "$apksigner" sign --key "$key_dir/key.pk8" --cert "$key_dir/cert.der" --out signed/Luna-Finance-Beta.apk candidate/Luna-Finance-Beta-UNSIGNED.apk
+          "$apksigner" verify --verbose --print-certs signed/Luna-Finance-Beta.apk | tee signed/SIGNING.txt
+          grep -iF "certificate SHA-256 digest: $PUBLIC_CERT_SHA256" signed/SIGNING.txt
+          "$aapt" dump badging signed/Luna-Finance-Beta.apk | grep -F "package: name='com.miaofuteam.futurexai.lunafinance' versionCode='$((10000+GITHUB_RUN_NUMBER))'" | tee signed/VERSION.txt
+          if "$aapt" dump permissions signed/Luna-Finance-Beta.apk | grep -E 'android.permission.INTERNET|com.android.vending.BILLING'; then exit 1; fi
+          if "$aapt" dump badging signed/Luna-Finance-Beta.apk | grep -q application-debuggable; then exit 1; fi
+          (cd signed && sha256sum *.apk > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Luna-Finance-Beta-Signed
+          path: signed/
+          retention-days: 1
           if-no-files-found: error

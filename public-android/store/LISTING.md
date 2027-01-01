@@ -5,7 +5,7 @@
 **Stage:** Beta, only after on-device release candidate validation
 **Distribution:** Free, no ads, subscriptions, charging, or in-app purchases
 **App package:** com.miaofuteam.futurexai.lunafinance
-**Version:** 0.1.0-beta (10001 candidate)
+**Version:** 0.1.0-beta (CI assigns increasing Android versionCode)
 **Android:** 8.0+ (min SDK 26; target 36)
 **Author:** FUTURE X AI Project Team (brand proposed, not a claim of registered company; owner must confirm public author identity and distribution rights)
 **Nationality:** Malaysia, pending owner confirmation of public listing details
@@ -14,7 +14,7 @@
 **License:** Do not select an open license without owner confirmation of rights. Proposed proprietary if owner confirms.
 **Support:** Existing project contact may be used only with owner approval for public display.
 **Countries:** Proposed worldwide where eligible; no live AI/payment backend.
-**Public package signing:** Separate public-release key and durable backup required before submission. Unsigned candidate and internal debug build must not be published.
+**Public package signing:** Dedicated, branch-restricted release signing environment with pinned certificate. Only the signed public-package candidate may be considered for distribution after owner approval and device tests; preserve the key and obtain a separate secure owner-managed backup before public distribution. Internal and unsigned builds must not be published.
 
 ## English
 **Short (≤70 characters):** Compare bank and platform records privately on your phone.
