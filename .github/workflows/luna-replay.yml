@@ -1,0 +1,104 @@
+name: Luna Replay internal Android preview
+on:
+  push:
+    branches: [luna-replay-preview-20270101]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Offline regression and mobile UI
+        run: |
+          node --test tests/finance-*.test.cjs
+          node --check replay-android/app/src/main/assets/replay.js
+          npm install --no-save playwright@1.58.2
+          npx playwright install --with-deps chromium
+          python3 -m http.server 8877 --bind 127.0.0.1 --directory replay-android/app/src/main/assets &
+          server=$!
+          trap 'kill "$server"' EXIT
+          for i in $(seq 1 12); do if curl -fsS http://127.0.0.1:8877/ >/dev/null; then break; fi; sleep 1; done
+          node tests/luna-replay-ui.cjs
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '8.11.1'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+      - name: Build preview APK
+        working-directory: replay-android
+        run: |
+          export FX_REPLAY_VERSION_CODE=$GITHUB_RUN_NUMBER
+          gradle --no-daemon :app:assembleDebug
+      - name: Inspect isolated preview
+        run: |
+          mkdir -p dist/replay
+          cp replay-android/app/build/outputs/apk/debug/app-debug.apk dist/replay/Luna-Replay-Internal-Test.apk
+          aapt="$ANDROID_HOME/build-tools/36.0.0/aapt"
+          "$aapt" dump badging dist/replay/*.apk | grep -F "package: name='com.miaofuteam.futurexai.lunareplay.internal' versionCode='$GITHUB_RUN_NUMBER'" | tee dist/replay/VERSION.txt
+          if "$aapt" dump permissions dist/replay/*.apk | grep -E 'android.permission.INTERNET|com.android.vending.BILLING|READ_EXTERNAL_STORAGE|WRITE_EXTERNAL_STORAGE'; then exit 1; fi
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs dist/replay/*.apk | tee dist/replay/SIGNING.txt
+          (cd dist/replay && sha256sum *.apk > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Luna-Replay-Internal-Test
+          path: dist/replay/
+          retention-days: 7
+          if-no-files-found: error
+  android-smoke:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Luna-Replay-Internal-Test
+          path: internal
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install and open Replay preview
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            adb shell settings put secure anr_show_background 0
+            adb shell am force-stop com.google.android.apps.nexuslauncher || true
+            adb shell input keyevent 82
+            adb install internal/Luna-Replay-Internal-Test.apk
+            adb shell am start -W -n com.miaofuteam.futurexai.lunareplay.internal/com.miaofuteam.lunareplay.MainActivity
+            bash -c 'for i in 1 2 3 4 5 6; do sleep 4; adb shell uiautomator dump /sdcard/luna.xml || true; adb shell cat /sdcard/luna.xml > ui.xml || true; if grep -Fq "Luna Replay" ui.xml && grep -Fq "時間機器" ui.xml; then exit 0; fi; done; adb exec-out screencap -p > replay-failure.png; cat ui.xml; adb logcat -d -s AndroidRuntime chromium | tail -n 100; exit 1'
+            adb exec-out screencap -p > replay-home.png
+            bash -c 'for i in 1 2 3 4 5 6; do adb shell uiautomator dump /sdcard/luna.xml || true; adb shell cat /sdcard/luna.xml > ui.xml || true; if grep -Fq "提示音關閉" ui.xml; then exit 0; fi; adb shell input swipe 500 1900 500 950 450; sleep 2; done; cat ui.xml; exit 1'
+            python3 -c 'import re,subprocess,xml.etree.ElementTree as E; n=next(n for n in E.parse("ui.xml").iter("node") if "提示音關閉" in ((n.get("text") or "")+(n.get("content-desc") or ""))); x1,y1,x2,y2=map(int,re.findall(r"\d+",n.get("bounds"))); subprocess.run(["adb","shell","input","tap",str((x1+x2)//2),str((y1+y2)//2)],check=True)'
+            bash -c 'for i in 1 2 3 4 5 6; do sleep 2; adb shell uiautomator dump /sdcard/luna.xml || true; adb shell cat /sdcard/luna.xml > ui.xml || true; if grep -Fq "提示音開啟" ui.xml; then exit 0; fi; done; cat ui.xml; exit 1'
+            adb exec-out screencap -p > replay-sound.png
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Luna-Replay-Android-Smoke
+          path: replay-*.png
+          retention-days: 7
+          if-no-files-found: error
