@@ -28,6 +28,7 @@ jobs:
           trap 'kill "$server"' EXIT
           for i in $(seq 1 12); do if curl -fsS http://127.0.0.1:8877/ >/dev/null; then break; fi; sleep 1; done
           node public-android/store/capture.cjs
+          node tests/finance-currency-ui.cjs
           cp public-android/store/LISTING.md dist/store/
       - uses: actions/setup-java@v5
         with:
