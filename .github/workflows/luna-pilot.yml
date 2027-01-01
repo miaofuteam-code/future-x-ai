@@ -35,6 +35,7 @@ jobs:
           for i in $(seq 1 12); do if curl -fsS http://127.0.0.1:8877/ >/dev/null; then break; fi; sleep 1; done
           node tests/commercial-phase3-polish-ui.cjs
           node tests/finance-settlement-ui.cjs
+          node tests/finance-currency-ui.cjs
       - uses: actions/setup-java@v5
         with:
           distribution: temurin

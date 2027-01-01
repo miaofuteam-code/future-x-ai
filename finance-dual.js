@@ -35,12 +35,46 @@
     if(!kept.length)throw Error("没有交易记录 / No transaction rows");
     return {header,rows:kept};
   }
-  function cents(value){
+  // Selected market codes, verified against the SIX ISO 4217 List One (2026-09-17).
+  // All amounts remain exact hundredths of the major unit for backward-compatible archives.
+  // Zero-decimal currencies must have no nonzero fractional part. 3+ decimal currencies are unsupported.
+  const CURRENCIES=Object.freeze({MYR:2,SGD:2,THB:2,VND:0,IDR:2,PHP:2,KHR:2,LAK:2,MMK:2,BND:2,USD:2,GBP:2,EUR:2,HKD:2,CNY:2,JPY:0,KRW:0,TWD:2,INR:2,AUD:2,NZD:2,CAD:2});
+  const currencyHeader=x=>String(x).trim().normalize("NFKC").toLowerCase().replace(/[ _-]+/g,"");
+  const currencyHeaders=new Set(["currency","currencycode","ccy","currencyiso","transactioncurrency","settlementcurrency","paymentcurrency","币别","幣別","币种","幣種","货币","貨幣","matawang","matauang","tiềntệ","สกุลเงิน"]);
+  const knownCurrency=x=>typeof x==="string"&&Object.hasOwn(CURRENCIES,x);
+  function currencyCheck(sources,code=""){
+    if(code&&!knownCurrency(code))throw Error("暫不支援此幣別 / Unsupported currency: "+code);
+    const verified=[],unlabelled=[];
+    for(const {label,table} of sources){
+      const ix=table.header.map((x,i)=>currencyHeaders.has(currencyHeader(x))?i:-1).filter(i=>i>=0);
+      if(!ix.length){unlabelled.push(label);continue}
+      if(ix.length!==1)throw Error(label+": 多個幣別欄，請只保留對應金額的幣別欄 / Multiple currency columns");
+      if(!code)throw Error(label+": 已偵測幣別欄，請先指定單一報告幣別 / Select report currency first");
+      for(const row of table.rows){
+        const actual=String(row.cells[ix[0]]??"").trim().toUpperCase();
+        if(row.invalidCols?.includes(ix[0])||!knownCurrency(actual)||actual!==code)
+          throw Error(label+" 行 "+row.row+": 幣別不一致、缺少或無效；須分幣別處理 / Mixed, missing or invalid currency");
+      }
+      verified.push(label);
+    }
+    return {currency:code,verified,unlabelled,minorUnits:code?CURRENCIES[code]:null};
+  }
+  function currencySummary(check){
+    if(!check.currency)return "Currency not specified: numeric comparison only; verify currencies manually.";
+    return check.currency+" | "+check.verified.length+" source(s) checked; "+check.unlabelled.length+" source(s) without recognised currency column (user must verify). No FX.";
+  }
+  function cents(value,numberFormat="decimal-dot",currency=""){
     let s=String(value??"").trim(),neg=false;
     if(s.startsWith("(")&&s.endsWith(")")){neg=true;s=s.slice(1,-1)}
     else if(s[0]==="-"||s[0]==="+"){neg=s[0]==="-";s=s.slice(1)}
+    if(numberFormat==="decimal-comma"){
+      if(!/^(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d{1,2})?$/.test(s))throw Error("金額格式錯誤 / Invalid decimal-comma amount");
+      s=s.replaceAll(".","").replace(",",".");
+    }else if(numberFormat!=="decimal-dot")throw Error("Unknown number format");
     if(!/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(s))throw Error("金额格式不正确 / Invalid amount");
     const [a,b=""]=s.replaceAll(",","").split(".");if(a.length>15)throw Error("金额过大 / Amount too large");
+    if(currency&&!knownCurrency(currency))throw Error("Unsupported currency");
+    if(currency&&CURRENCIES[currency]===0&&/[1-9]/.test(b))throw Error(currency+" 不允許非零小數金額 / Nonzero fractional amount not allowed");
     const n=BigInt(a)*100n+BigInt(b.padEnd(2,"0"));return neg?-n:n;
   }
   function format(n){if(n===null||n===undefined)return "";const neg=n<0n;if(neg)n=-n;return (neg?"-":"")+(n/100n).toString()+"."+(n%100n).toString().padStart(2,"0")}
@@ -58,10 +92,10 @@
         if(map.mode==="split"){
           const d=cells[map.debit].trim(),c=cells[map.credit].trim();
           if(!d&&!c)throw Error("借贷金额皆空白 / Both amounts blank");
-          const debit=d?cents(d):0n,credit=c?cents(c):0n;
+          const debit=d?cents(d,map.numberFormat,map.currency):0n,credit=c?cents(c,map.numberFormat,map.currency):0n;
           if(debit<0n||credit<0n||(debit!==0n&&credit!==0n))throw Error("借贷须为非负且仅一边有金额 / Invalid debit-credit pair");
           out.amount=credit-debit;
-        }else out.amount=cents(cells[map.amount]);
+        }else out.amount=cents(cells[map.amount],map.numberFormat,map.currency);
       }catch(err){out.error=err.message}
       return out;
     });
@@ -222,10 +256,10 @@
     return '"'+s.replaceAll('"','""')+'"';
   }
   function exportCSV(result){
-    const header=["Reference","Status","Platform rows","Bank rows","Platform amount","Bank amount","Bank minus platform","Note","Bank source locations"].map(x=>safeCell(x)).join(",");
-    const rows=result.entries.map(x=>[safeCell(x.ref),safeCell(ERR[x.kind]),safeCell(x.p.map(y=>y.row).join(";")),safeCell(x.b.map(y=>y.row).join(";")),safeCell(format(x.pAmount),false),safeCell(format(x.bAmount),false),safeCell(format(x.delta),false),safeCell(x.note),safeCell(x.b.map(sourceLocation).join(";"))].join(","));
+    const meta=result.currencyCheck;const header=["Reference","Status","Platform rows","Bank rows","Platform amount","Bank amount","Bank minus platform","Note","Bank source locations",...(meta?["Report date","Currency","Currency check"]:[])].map(x=>safeCell(x)).join(",");
+    const rows=result.entries.map(x=>[safeCell(x.ref),safeCell(ERR[x.kind]),safeCell(x.p.map(y=>y.row).join(";")),safeCell(x.b.map(y=>y.row).join(";")),safeCell(format(x.pAmount),false),safeCell(format(x.bAmount),false),safeCell(format(x.delta),false),safeCell(x.note),safeCell(x.b.map(sourceLocation).join(";")),...(meta?[safeCell(result.reportDate||""),safeCell(result.currency||""),safeCell(currencySummary(meta))]:[])].join(","));
     return "\uFEFF"+[header,...rows].join("\r\n");
   }
-  return {parse,cents,format,normalize,reconcile,exportCSV,settlementChecks,exportSettlementCSV,combineBanks,sourceLocation,dailySnapshot,saveSnapshot,exportHistory,buildReview,filterReview,reviewRows,exportReviewCSV,priorities:PRIORITY,labels:ERR};
+  return {parse,cents,format,normalize,currencyCheck,currencySummary,currencies:CURRENCIES,reconcile,exportCSV,settlementChecks,exportSettlementCSV,combineBanks,sourceLocation,dailySnapshot,saveSnapshot,exportHistory,buildReview,filterReview,reviewRows,exportReviewCSV,priorities:PRIORITY,labels:ERR};
 });
 

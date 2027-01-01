@@ -3,7 +3,8 @@
   const $=id=>document.getElementById(id),api=window.FXDual,vault=window.FXVault,insights=window.FXInsights;
   const tables={p:null,b:null},epochs={p:0,b:0},books={p:null,b:null},bookRows={p:null,b:null};let batchDemo=false,result=null,history=[],templates=[],vaultBusy=false,insightDemo=false,activeInsight=null,insightExportBusy=false,threshold=10000n,reviewed=new Set(),page=0,filteredItems=[];const pageSize=100;const bankSides=["b"],bankTemplate=$("bCard").cloneNode(true);const ready=()=>!!tables.p&&bankSides.every(side=>!!tables[side]);const status=t=>{$("runStatus").textContent=t};
   const mapKeys=["Ref","Amount","Debit","Credit"];
-  function invalidate(){result=null;reviewed=new Set();page=0;filteredItems=[];$("report").hidden=true;$("rows").replaceChildren();$("counts").replaceChildren();status(ready()?"栏位已读取，检查映射后开始对账。":"请先读取平台及所有已添加银行流水。");$("compare").disabled=!ready();refreshVaultControls()}
+  for(const [code,minor] of Object.entries(api.currencies)){const o=document.createElement("option");o.value=code;o.label=code+" · "+minor+" minor digits";$("currencyOptions").append(o)}
+  function invalidate(){$("currencyStatus").textContent="";result=null;reviewed=new Set();page=0;filteredItems=[];$("report").hidden=true;$("rows").replaceChildren();$("counts").replaceChildren();status(ready()?"栏位已读取，检查映射后开始对账。":"请先读取平台及所有已添加银行流水。");$("compare").disabled=!ready();refreshVaultControls()}
   function setOptions(side,key,header){
     const el=$(side+key);el.replaceChildren();
     header.forEach((name,i)=>{const opt=document.createElement("option");opt.value=String(i);opt.textContent=name+" [#"+(i+1)+"]";el.append(opt)});
@@ -13,6 +14,7 @@
   function resetSource(side){books[side]=null;bookRows[side]=null;$(side+"Xlsx").hidden=true;$(side+"Sheet").replaceChildren();$(side+"Head").replaceChildren();}
   function showTable(side,t){
     tables[side]=t;
+    $(side+"NumberFormat").value="decimal-dot";$(side+"NumberFormat").disabled=!!books[side];
     for(const k of mapKeys)setOptions(side,k,t.header);
     const ref=guess(t.header,[/^(reference|ref|id|transaction.?id|order.?id|编号|订单号|流水号|交易编号)$/i],0);
     const amount=guess(t.header,[/^(signed.?amount|amount|total|金额|交易金额)$/i],ref===0?1:0);
@@ -47,7 +49,7 @@
       $(side+"Head").value=String(best);selectHead(side);
     }catch(e){if(epochs[side]===epoch){$(side+"Status").textContent="读取失败："+e.message;invalidate()}}
   }
-  function mapping(side){return {mode:$(side+"Mode").value,ref:Number($(side+"Ref").value),amount:Number($(side+"Amount").value),debit:Number($(side+"Debit").value),credit:Number($(side+"Credit").value)}}
+  function mapping(side){return {numberFormat:$(side+"NumberFormat").value,mode:$(side+"Mode").value,ref:Number($(side+"Ref").value),amount:Number($(side+"Amount").value),debit:Number($(side+"Debit").value),credit:Number($(side+"Credit").value)}}
   function wire(side){
     $(side+"Read").onclick=()=>load(side);
     $(side+"Text").oninput=()=>{epochs[side]++;resetSource(side);tables[side]=null;$(side+"Map").hidden=true;$(side+"Status").textContent="内容已变更，请重新读取栏位。";invalidate()};
@@ -71,6 +73,7 @@
     };
     $(side+"Sheet").onchange=()=>readSheet(side);$(side+"Head").onchange=()=>selectHead(side);
     for(const k of mapKeys)$(side+k).onchange=invalidate;
+    $(side+"NumberFormat").onchange=invalidate;
     $(side+"Mode").onchange=()=>flip(side);
   }
   wire("p");wire("b");
@@ -95,7 +98,7 @@
   function renderSources(r){
     $("sourceRows").replaceChildren();
     for(const x of r.sources){const tr=document.createElement("tr");for(const value of [x.source,x.rows,x.excluded,api.format(x.credit),api.format(x.debit),api.format(x.net),x.matched,x.mismatch,x.missingPlatform]){const td=document.createElement("td");td.textContent=value;tr.append(td)}$("sourceRows").append(tr)}
-    $("reportMeta").textContent="报告日期："+(r.reportDate||"未指定")+"；币别："+(r.currency||"未指定")+"；银行来源 "+r.sources.length+" 份。";
+    $("reportMeta").textContent="报告日期："+(r.reportDate||"未指定")+"；币别："+(r.currency||"未指定")+"；银行来源 "+r.sources.length+" 份。"+(r.currencyCheck?" "+api.currencySummary(r.currencyCheck):"");
     $("saveDaily").disabled=!(r.reportDate&&r.currency);$("saveStatus").textContent=r.reportDate&&r.currency?"可将此结果加入日汇总。同日期和币别将覆盖该组旧值。":"填写日期及币别，然后重新对账以加入日汇总。";
   }
   function renderHistory(){
@@ -267,11 +270,12 @@
     if(!ready())return;
     invalidate();
     try{
-      const bank=api.combineBanks(bankSides.map(side=>({label:bankLabel(side),rows:api.normalize(tables[side],mapping(side))})));
       const date=$("reportDate").value,currency=$("reportCurrency").value.trim().toUpperCase();
-      if(currency&&!/^[A-Z]{3}$/.test(currency))throw Error("币别须为 3 个英文字母，例如 MYR");
+      const check=api.currencyCheck([{label:"Platform",table:tables.p},...bankSides.map(side=>({label:bankLabel(side),table:tables[side]}))],currency);
       if(date&&!/^\d{4}-\d{2}-\d{2}$/.test(date))throw Error("请选择有效日期");
-      result=api.reconcile(api.normalize(tables.p,mapping("p")),bank);result.reportDate=date;result.currency=currency;
+      const bank=api.combineBanks(bankSides.map(side=>({label:bankLabel(side),rows:api.normalize(tables[side],{...mapping(side),currency})})));
+      result=api.reconcile(api.normalize(tables.p,{...mapping("p"),currency}),bank);result.reportDate=date;result.currency=currency;result.currencyCheck=check;
+      $("currencyStatus").textContent=currency?currency+"｜允許 "+check.minorUnits+" 位小數；已核實欄位 "+check.verified.length+" 份，無幣別欄 "+check.unlabelled.length+" 份（須自行核實）。無匯率換算。":"未指定幣別：僅數值核對，不可視為已完成單一幣別財務對帳。";
       const r=result;
       $("pTotal").textContent=api.format(r.pTotal);$("bTotal").textContent=api.format(r.bTotal);$("delta").textContent=api.format(r.delta);
       $("counts").replaceChildren();
