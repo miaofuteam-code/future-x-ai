@@ -4,9 +4,9 @@
   const base="https://miaofuteam-code.github.io/future-x-ai/campaign/";
   const valid=new Set(["tiktok","facebook","instagram","youtube","reddit","product-hunt","linkedin","telegram","xiaohongshu","x"]);
   const copy={
-    zh:"FUTURE X AI 11.3 免費網頁體驗｜AI 對話、翻譯、財務對帳、知識整理與任務規劃。立即體驗：",
-    en:"Try FUTURE X AI 11.3, a free web preview for chat, translation, financial reconciliation, notes and planning:",
-    ms:"Cuba FUTURE X AI 11.3, pratonton web percuma untuk sembang AI, terjemahan, penyelarasan kewangan, nota dan perancangan:"
+    zh:"FUTURE X AI 免費網頁體驗｜AI 對話、翻譯、財務對帳、知識整理與任務規劃。立即體驗：",
+    en:"Try FUTURE X AI, a free web preview for chat, translation, financial reconciliation, notes and planning:",
+    ms:"Cuba FUTURE X AI, pratonton web percuma untuk sembang AI, terjemahan, penyelarasan kewangan, nota dan perancangan:"
   };
   function render() {
     const platform=$("growthPlatform").value;

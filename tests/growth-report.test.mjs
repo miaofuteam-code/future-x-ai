@@ -1,0 +1,7 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {CHANNELS,count,validate,summarize,csv,restore,isoDate} from "../growth/report-core.mjs";
+test("blank versus zero and bounds",()=>{assert.equal(count(""),null);assert.equal(count("0"),0);assert.equal(count("1000000000"),1e9);for(const x of ["-1","abc","1e3","2.5","1000000001","=2+3"])assert.throws(()=>count(x));});
+test("period and invalid dates",()=>{assert.equal(isoDate("2027-02-30"),false);assert.throws(()=>validate("2027-01-03","2027-01-01",{}));assert.throws(()=>validate("","",{}));});
+test("missing data and tied leaders",()=>{let r=validate("2027-01-01","2027-01-02",{tiktok:"10",facebook:"10",instagram:"0"});let s=summarize(r.values);assert.equal(s.known,3);assert.equal(s.total,20);assert.deepEqual(s.top,["TikTok","Facebook"]);assert.equal(s.shares.tiktok,50);assert.equal(s.shares.instagram,0);assert.equal(s.shares.youtube,undefined);assert.equal(summarize(validate(r.from,r.to,{}).values).total,null);assert.deepEqual(summarize(validate(r.from,r.to,{x:"0"}).values).top,[]);});
+test("CSV and restore distinguish unknown and zero",()=>{const r=validate("2027-01-01","2027-01-02",{tiktok:"0",x:"44"});assert.deepEqual(restore(JSON.stringify(r)),r);const out=csv(r);assert.equal(out.trim().split(/\r?\n/).length,11);assert.ok(out.includes('"0","entered"')&&out.includes('"","unknown"'));assert.throws(()=>restore('{"values":{}}'));assert.equal(CHANNELS.length,10);});

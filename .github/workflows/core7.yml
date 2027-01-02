@@ -20,6 +20,10 @@ on:
       - 'global-admin.html'
       - 'growth.js'
       - 'campaign/**'
+      - 'growth/**'
+      - 'sitemap.xml'
+      - 'tests/growth*.mjs'
+      - 'tests/growth-report-ui.cjs'
       - 'tests/growth.test.cjs'
       - 'tests/growth-ui.cjs'
       - 'manifest.webmanifest'
@@ -51,7 +55,7 @@ jobs:
         with:
           node-version: '24'
       - name: Pure logic and existing backend regression tests
-        run: node --test tests/account.test.mjs tests/core7.test.mjs tests/team.test.mjs commercial/backend/entitlement.test.mjs tests/analytics.test.cjs tests/growth.test.cjs tests/pwa.test.cjs tests/finance-dual.test.cjs tests/finance-dual-vault.test.cjs tests/finance-dual-insights.test.cjs
+        run: node --test tests/account.test.mjs tests/core7.test.mjs tests/team.test.mjs commercial/backend/entitlement.test.mjs tests/analytics.test.cjs tests/growth.test.cjs tests/growth.test.mjs tests/growth-report.test.mjs tests/pwa.test.cjs tests/finance-dual.test.cjs tests/finance-dual-vault.test.cjs tests/finance-dual-insights.test.cjs
       - name: Commercial asset isolation
         run: |
           python3 commercial/build_assets.py
@@ -72,6 +76,7 @@ jobs:
           sleep 2
           node tests/core7-ui.cjs
           node tests/growth-ui.cjs
+          node tests/growth-report-ui.cjs
           node tests/account-ui.cjs
           node tests/pwa-ui.cjs
           node tests/finance-dual-ui.cjs
