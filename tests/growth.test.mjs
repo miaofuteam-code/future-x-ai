@@ -58,3 +58,15 @@ test('consent and privacy gates for every campaign and locale',()=>{
  }
  assert.equal(mockAnalytics('/future-x-ai/global-admin.html',{pref:'yes'}).inserted,0);
 });
+
+test('canonical workspace and public discovery sitemap',()=>{
+ const h=read('index.html'),s=read('sitemap.xml');
+ assert.ok(h.includes('rel="canonical" href="'+base+'"'));
+ assert.ok(h.includes('name="google-site-verification"'));
+ assert.ok(h.includes('name="description"'));
+ assert.ok(s.includes('<loc>'+base+'</loc>'));
+ const urls=[...s.matchAll(/<loc>([^<]+)<\/loc>/g)].map(x=>x[1]);
+ assert.equal(urls.length,12);assert.equal(new Set(urls).size,12);
+ assert.ok(urls.every(u=>u.startsWith(base)&&!/[?#]/.test(u)));
+ assert.ok(!urls.includes(base+'index.html'));
+});
