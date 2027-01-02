@@ -49,7 +49,7 @@ function mockAnalytics(path,{pref='',search='',hash='',privacy=false,referrer=''
  return {get inserted(){return inserted},allow,deny};
 }
 test('consent and privacy gates for every campaign and locale',()=>{
- for(const path of [...locales.map(l=>'growth/'+l+'.html'),...channels.map(c=>'campaign/'+c+'.html')]){
+ for(const path of [...locales.map(l=>'growth/'+l+'.html'),...channels.map(c=>'campaign/'+c+'.html'),...channels.map(c=>'campaign/launch-'+c+'.html')]){
  const p='/future-x-ai/'+path;
  let m=mockAnalytics(p);assert.equal(m.inserted,0);m.deny.onclick();assert.equal(m.inserted,0);m.allow.onclick();assert.equal(m.inserted,1);
  for(const options of [{search:'?private=1'},{hash:'#private'},{privacy:true},{referrer:'https://example.com/?private=1'}]){
