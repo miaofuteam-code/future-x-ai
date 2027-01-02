@@ -48,6 +48,9 @@ try{
   await run('security-check',401,{},null,false);
   report('Isolated D1 schema loaded. Registration closed and administrator access checked.');
   await run('admin/growth',401,null,null,false);
+  assert.equal((await run('analytics-health',200,null,null,false)).configured,false);
+  await run('admin/traffic',401,null,null,false);
+  await run('admin/traffic',503,null,admin,false);
   const lastDay=new Date(Math.floor(Date.now()/86400000)*86400000-86400000).toISOString().slice(0,10);
   await db.prepare('INSERT INTO global_daily VALUES(?,?,?)').bind(lastDay,'login',4).run();
   const growth=await run('admin/growth',200,null,admin,false);

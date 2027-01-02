@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
-import worker from '../commercial/global-account/worker.mjs';
+import worker, {trafficRequest,trafficResult} from '../commercial/global-account/worker.mjs';
 
 const read = name => readFileSync(new URL('../commercial/global-account/'+name,import.meta.url),'utf8');
 const origin='https://miaofuteam-code.github.io';
@@ -124,4 +124,15 @@ test('growth is admin-only even when accounts closed; UTC daily counts and no wr
   assert.equal(sql.prepare('SELECT COUNT(*) n FROM global_accounts').get().n,2);
   assert.equal((await send('register',user)).code,503);
   env.ACCOUNT_LIMIT.limit=()=>({success:false});assert.equal((await send('admin/growth',null,admin)).code,429);
+});
+
+test('traffic query stays scoped, empty means unknown, invalid upstream denied',async t=>{
+ const {send,env}=setup(t);assert.equal((await send('analytics-health')).configured,false);assert.equal((await send('admin/traffic')).code,401);assert.equal((await send('admin/traffic',null,admin)).code,503);
+ const cfg={accountTag:'a'.repeat(32),siteTag:'b'.repeat(32),token:'c'.repeat(40)};const q=trafficRequest(cfg,Date.UTC(2027,0,15));
+ assert.equal(q.periods.previous.from,'2027-01-01');assert.equal(q.periods.current.to,'2027-01-14');assert.equal(q.variables.previous.AND.at(-1).OR.length,20);assert.ok(q.variables.previous.AND.some(x=>x.bot===0));
+ const payload={data:{viewer:{accounts:[{previous:[],current:[{count:5,dimensions:{requestPath:'/future-x-ai/campaign/tiktok.html'}},{count:0,dimensions:{requestPath:'/future-x-ai/campaign/launch-tiktok.html'}}]}]}}};
+ const res=trafficResult(payload,q.periods);assert.equal(res.previous.rows.tiktok.landing,null);assert.equal(res.current.rows.tiktok.landing,5);assert.equal(res.current.rows.tiktok.intent,0);
+ assert.throws(()=>trafficResult({...payload,errors:[{}]},q.periods));assert.throws(()=>trafficResult({data:{viewer:{accounts:[{previous:[],current:[{count:3,dimensions:{requestPath:'/private'}}]}]}}},q.periods));
+ env.FX_CF_ANALYTICS_CONFIG=JSON.stringify(cfg);assert.equal((await send('analytics-health')).configured,true);assert.equal((await send('admin/traffic',null,'e'.repeat(64))).code,401);
+ const original=globalThis.fetch;try{globalThis.fetch=async(url,opts)=>{assert.equal(url,'https://api.cloudflare.com/client/v4/graphql');assert.equal(opts.headers.Authorization,'Bearer '+cfg.token);assert.equal(opts.redirect,'error');return new Response(JSON.stringify(payload))};const a=await send('admin/traffic',null,admin);assert.equal(a.code,200);assert.equal(a.current.rows.tiktok.landing,5);}finally{globalThis.fetch=original;}
 });

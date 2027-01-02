@@ -1,4 +1,4 @@
-import {importFunnel,fromSaved,compare,accountGrowth,CHANNELS} from './weekly-core.mjs';
+import {importFunnel,fromSaved,compare,accountGrowth,cloudflareTraffic,CHANNELS} from './weekly-core.mjs';
 const $=id=>document.getElementById(id), reports={previous:null,current:null};
 const n=v=>v==null?'—':v.toLocaleString('zh-Hant'), delta=v=>v==null?'—':(v>0?'+':'')+n(v);
 function add(body,items){const tr=document.createElement('tr');for(const item of items){const td=document.createElement('td');td.textContent=item;tr.append(td)}body.append(tr)}
@@ -22,3 +22,13 @@ $('loadAccount').onclick=async()=>{clearAccount();const token=$('token').value;$
  $('accountRange').textContent=r.from+' 至 '+r.to+' UTC';$('accountStatus').textContent='已從伺服器確認；註冊 '+(r.registrationEnabled?'開放':'關閉');
  }catch(e){clearAccount();$('accountStatus').textContent=e.message||'無法確認數據';}finally{clearTimeout(timer);$('token').disabled=$('loadAccount').disabled=false;}};
 show();
+
+let syncReady=false;
+async function checkSync(){if(!allowed){$('syncState').textContent='僅官方網站可連接伺服器';return;}const c=new AbortController(),timer=setTimeout(()=>c.abort(),8000);try{const r=await fetch(api+'/analytics-health',{credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',redirect:'error',signal:c.signal});if(!r.ok)throw Error();const d=await r.json();syncReady=d.version===1&&d.configured===true;$('syncState').textContent=syncReady?'讀取接口已設定，尚未確認實際數據。':'尚未設定 Cloudflare 專用唯讀憑證。';}catch{$('syncState').textContent='新版流量接口未確認，仍可匯入 CSV。';}finally{clearTimeout(timer);$('syncToken').disabled=$('syncTraffic').disabled=!syncReady;}}
+$('syncTraffic').onclick=async()=>{const token=$('syncToken').value;$('syncToken').value='';if(!syncReady||!/^[a-f0-9]{64}$/.test(token)){$('syncState').textContent='請輸入有效的管理員 Token';return;}
+ $('syncToken').disabled=$('syncTraffic').disabled=true;$('syncState').textContent='查詢中…';const v1=++versions.previous,v2=++versions.current;const c=new AbortController(),timer=setTimeout(()=>c.abort(),15000);
+ try{const r=await fetch(api+'/admin/traffic',{headers:{Authorization:'Bearer '+token},credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',redirect:'error',signal:c.signal});if(!r.ok)throw Error(r.status===401?'管理員驗證失敗':r.status===429?'請稍後再試':'Cloudflare 讀取未完成（HTTP '+r.status+'）');const data=cloudflareTraffic(await r.json());
+ if(v1!==versions.previous||v2!==versions.current){$('syncState').textContent='期間已手動更改，未覆寫報表。';return;}
+ reports.previous=data.previous;reports.current=data.current;$('previous').value=$('current').value='';show();$('syncState').textContent='Cloudflare 已回應，兩週統計已載入。未知路徑保持空白。';
+ }catch(e){$('syncState').textContent=(e.message||'Cloudflare 讀取未完成')+'；原報表未覆寫。';}finally{clearTimeout(timer);$('syncToken').disabled=$('syncTraffic').disabled=!syncReady;}};
+checkSync();

@@ -8,7 +8,54 @@ const digest=async s=>hex(await crypto.subtle.digest('SHA-256',encode(s)));
 async function hash(p,s){const k=await crypto.subtle.importKey('raw',encode(p),'PBKDF2',false,['deriveBits']);return hex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:encode(s),iterations:600000},k,256))}
 function equal(a,b){if(a.length!==b.length)return false;let d=0;for(let i=0;i<a.length;i++)d|=a.charCodeAt(i)^b.charCodeAt(i);return d===0}
 function reply(d,status=200){return new Response(JSON.stringify(d),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':'Authorization, Content-Type','Access-Control-Allow-Methods':'GET, POST, OPTIONS','Vary':'Origin'}})}
-export default {async fetch(req,env){if(req.headers.get('Origin')!==origin)return reply({error:'origin'},403);if(req.method==='OPTIONS')return reply({});if(new URL(req.url).pathname==='/security-check'&&req.method==='POST'){try{const supplied=req.headers.get('Authorization')?.match(/^Bearer ([a-f0-9]{64})$/)?.[1];if(!supplied||typeof env.ADMIN_TOKEN!=='string'||!/^[a-f0-9]{64}$/.test(env.ADMIN_TOKEN)||!equal(await digest(supplied),await digest(env.ADMIN_TOKEN)))return reply({error:'unauthorized'},401);if(!env.ACCOUNT_LIMIT||!(await env.ACCOUNT_LIMIT.limit({key:'security-check'})).success)return reply({error:'rate limit'},429);const salt=random(16),p=random(24),h=await hash(p,salt);return reply({passwordHash:h.length===64,iterations:600000,registrationEnabled:env.GLOBAL_ACCOUNTS_ENABLED==='true'})}catch{return reply({error:'security check failed'},503)}}if(new URL(req.url).pathname==='/health'&&req.method==='GET'){try{if(!env.ACCOUNTS||!env.ACCOUNT_LIMIT)return reply({database:false,ready:false},503);const row=await env.ACCOUNTS.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE type='table' AND name IN ('global_accounts','global_sessions','global_daily')").first();return reply({database:row.n===3,ready:row.n===3&&env.GLOBAL_ACCOUNTS_ENABLED==='true',registrationEnabled:env.GLOBAL_ACCOUNTS_ENABLED==='true'},row.n===3?200:503)}catch{return reply({database:false,ready:false},503)}}if(new URL(req.url).pathname==='/admin/growth'&&req.method==='GET'){
+
+const TRAFFIC_CHANNELS=["tiktok","facebook","instagram","youtube","reddit","product-hunt","linkedin","telegram","xiaohongshu","x"];
+const trafficPath=(id,kind)=>'/future-x-ai/campaign/'+(kind==='intent'?'launch-':'')+id+'.html';
+const trafficPaths=TRAFFIC_CHANNELS.flatMap(id=>['landing','intent'].map(kind=>trafficPath(id,kind)));
+const TRAFFIC_QUERY=`query GrowthTraffic($accountTag: String!, $previous: AccountRumPageloadEventsAdaptiveGroupsFilter_InputObject!, $current: AccountRumPageloadEventsAdaptiveGroupsFilter_InputObject!) {
+ viewer { accounts(filter: {accountTag: $accountTag}) {
+ previous: rumPageloadEventsAdaptiveGroups(limit: 20, filter: $previous) { count dimensions { requestPath } }
+ current: rumPageloadEventsAdaptiveGroups(limit: 20, filter: $current) { count dimensions { requestPath } }
+ } }
+}`;
+function trafficConfig(env){
+ try{const d=JSON.parse(env.FX_CF_ANALYTICS_CONFIG||'');if(!/^[a-f0-9]{32}$/i.test(d.accountTag)||!/^[a-f0-9]{32}$/i.test(d.siteTag)||typeof d.token!=='string'||!/^[A-Za-z0-9_-]{20,200}$/.test(d.token))return null;return d;}catch{return null}
+}
+export function trafficRequest(config,now=Date.now()){
+ const DAY=86400000, today=Math.floor(now/DAY)*DAY;
+ const iso=n=>new Date(n).toISOString(),day=n=>iso(n).slice(0,10);
+ const filter=(from,to)=>({AND:[{datetime_geq:iso(from)},{datetime_lt:iso(to)},{requestHost:'miaofuteam-code.github.io'},{siteTag:config.siteTag},{bot:0},{OR:trafficPaths.map(requestPath=>({requestPath}))}]});
+ return {query:TRAFFIC_QUERY,variables:{accountTag:config.accountTag,previous:filter(today-14*DAY,today-7*DAY),current:filter(today-7*DAY,today)},periods:{previous:{from:day(today-14*DAY),to:day(today-8*DAY)},current:{from:day(today-7*DAY),to:day(today-DAY)}}};
+}
+export function trafficResult(payload,periods){
+ if(!payload||payload.errors?.length||!Array.isArray(payload.data?.viewer?.accounts)||payload.data.viewer.accounts.length!==1)throw Error('upstream data unavailable');
+ const data=payload.data.viewer.accounts[0],out={};
+ for(const k of ['previous','current']){
+  const rows=data[k];if(!Array.isArray(rows)||rows.length>20)throw Error('invalid traffic rows');
+  const found=new Map();
+  for(const row of rows){const path=row?.dimensions?.requestPath;if(!trafficPaths.includes(path)||found.has(path)||!Number.isSafeInteger(row.count)||row.count<0||row.count>1e9)throw Error('invalid traffic count');found.set(path,row.count)}
+  out[k]={...periods[k],rows:Object.fromEntries(TRAFFIC_CHANNELS.map(id=>[id,{landing:found.get(trafficPath(id,'landing'))??null,intent:found.get(trafficPath(id,'intent'))??null}]))};
+ }
+ return {version:1,source:'cloudflare-rum',timezone:'UTC',previous:out.previous,current:out.current};
+}
+async function getTraffic(env){
+ const cfg=trafficConfig(env);if(!cfg)return null;
+ const {query,variables,periods}=trafficRequest(cfg);
+ const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),8000);
+ try{const r=await fetch('https://api.cloudflare.com/client/v4/graphql',{method:'POST',headers:{Authorization:'Bearer '+cfg.token,'Content-Type':'application/json'},body:JSON.stringify({query,variables}),redirect:'error',signal:abort.signal});
+ if(!r.ok)throw Error('upstream unavailable');
+ return trafficResult(await r.json(),periods);
+ }finally{clearTimeout(timer)}
+}
+export default {async fetch(req,env){if(req.headers.get('Origin')!==origin)return reply({error:'origin'},403);if(req.method==='OPTIONS')return reply({});if(new URL(req.url).pathname==='/security-check'&&req.method==='POST'){try{const supplied=req.headers.get('Authorization')?.match(/^Bearer ([a-f0-9]{64})$/)?.[1];if(!supplied||typeof env.ADMIN_TOKEN!=='string'||!/^[a-f0-9]{64}$/.test(env.ADMIN_TOKEN)||!equal(await digest(supplied),await digest(env.ADMIN_TOKEN)))return reply({error:'unauthorized'},401);if(!env.ACCOUNT_LIMIT||!(await env.ACCOUNT_LIMIT.limit({key:'security-check'})).success)return reply({error:'rate limit'},429);const salt=random(16),p=random(24),h=await hash(p,salt);return reply({passwordHash:h.length===64,iterations:600000,registrationEnabled:env.GLOBAL_ACCOUNTS_ENABLED==='true'})}catch{return reply({error:'security check failed'},503)}}if(new URL(req.url).pathname==='/health'&&req.method==='GET'){try{if(!env.ACCOUNTS||!env.ACCOUNT_LIMIT)return reply({database:false,ready:false},503);const row=await env.ACCOUNTS.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE type='table' AND name IN ('global_accounts','global_sessions','global_daily')").first();return reply({database:row.n===3,ready:row.n===3&&env.GLOBAL_ACCOUNTS_ENABLED==='true',registrationEnabled:env.GLOBAL_ACCOUNTS_ENABLED==='true'},row.n===3?200:503)}catch{return reply({database:false,ready:false},503)}}if(new URL(req.url).pathname==='/analytics-health'&&req.method==='GET')return reply({version:1,configured:!!trafficConfig(env)});if(new URL(req.url).pathname==='/admin/traffic'&&req.method==='GET'){
+ try{
+  const supplied=req.headers.get('Authorization')?.match(/^Bearer ([a-f0-9]{64})$/)?.[1];
+  if(!supplied||typeof env.ADMIN_TOKEN!=='string'||!/^[a-f0-9]{64}$/.test(env.ADMIN_TOKEN)||!equal(await digest(supplied),await digest(env.ADMIN_TOKEN)))return reply({error:'unauthorized'},401);
+  if(!env.ACCOUNT_LIMIT||!(await env.ACCOUNT_LIMIT.limit({key:'admin-traffic'})).success)return reply({error:'rate limit'},429);
+  if(!trafficConfig(env))return reply({error:'not configured'},503);
+  const result=await getTraffic(env);return reply(result);
+ }catch{return reply({error:'analytics unavailable'},503)}
+}if(new URL(req.url).pathname==='/admin/growth'&&req.method==='GET'){
   try{
     const supplied=req.headers.get('Authorization')?.match(/^Bearer ([a-f0-9]{64})$/)?.[1];
     if(!supplied||typeof env.ADMIN_TOKEN!=='string'||!/^[a-f0-9]{64}$/.test(env.ADMIN_TOKEN)||!equal(await digest(supplied),await digest(env.ADMIN_TOKEN)))return reply({error:'unauthorized'},401);

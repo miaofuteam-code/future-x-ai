@@ -38,3 +38,10 @@ export function accountGrowth(d){
  const weeks=Array.from({length:4},(_,i)=>{const week=rows.slice(i*7,i*7+7);return {from:week[0].day,to:week[6].day,...Object.fromEntries(['registrations','logins','referrals'].map(k=>[k,week.reduce((s,r)=>s+r[k],0)]))}});
  return {rows,weeks,registrationEnabled:d.registrationEnabled,from:d.from,to:d.to};
 }
+
+export function cloudflareTraffic(payload){
+ if(!payload||payload.version!==1||payload.source!=='cloudflare-rum'||payload.timezone!=='UTC')throw Error('無法確認 Cloudflare 統計格式');
+ const {previous,current}=payload;const a=funnelRestore(JSON.stringify(previous)),b=funnelRestore(JSON.stringify(current));
+ const c=compare(a,b);if(c.days!==7||ms(b.from)-ms(a.to)!==DAY)throw Error('Cloudflare 統計期間不一致');
+ return {previous:a,current:b};
+}
