@@ -4,11 +4,11 @@
   const swap=document.getElementById("languageSwitch");if(swap)swap.addEventListener("click",e=>{if(!confirm(L("切換語言將離開本頁；未匯出或加密保存的資料會清除。繼續？","Switch language? Unsaved data and review marks in this session will be lost. Export or save an encrypted archive first.")))e.preventDefault()});
   const $=id=>document.getElementById(id),api=window.FXDual,vault=window.FXVault,insights=window.FXInsights;
   const tables={p:null,b:null},epochs={p:0,b:0},books={p:null,b:null},bookRows={p:null,b:null};let batchDemo=false,result=null,history=[],templates=[],vaultBusy=false,insightDemo=false,activeInsight=null,insightExportBusy=false,threshold=10000n,reviewed=new Set(),page=0,filteredItems=[];const pageSize=100;const bankSides=["b"],bankTemplate=$("bCard").cloneNode(true);const loaded=()=>!!tables.p&&bankSides.every(side=>!!tables[side]);const ready=()=>loaded()&&["p",...bankSides].every(side=>api.mappingValid(tables[side].header,mapping(side)));const status=t=>{$("runStatus").textContent=t};
-  const mapKeys=["Ref","Amount","Debit","Credit"];
+  const mapKeys=["Ref","Amount","Debit","Credit","Person","Date","Time"];const optionalKeys=["Person","Date","Time"];
   for(const [code,minor] of Object.entries(api.currencies)){const o=document.createElement("option");o.value=code;o.label=code+" · "+minor+" minor digits";$("currencyOptions").append(o)}
   function invalidate(){$("currencyStatus").textContent="";result=null;reviewed=new Set();page=0;filteredItems=[];$("report").hidden=true;$("rows").replaceChildren();$("counts").replaceChildren();for(const side of ["p",...bankSides])if(tables[side])renderMapping(side);status(ready()?L("栏位已读取，请核实每份映射及金额方向后开始对账。","Columns read. Verify every mapping and amount direction, then reconcile."):loaded()?L("请为每份流水选择不同且完整的正确栏位。","Select distinct required columns for each source."):L("请先读取平台及所有已添加银行流水。","Read the platform and every added bank source first."));$("compare").disabled=!ready();refreshVaultControls()}
   function setOptions(side,key,header){
-    const el=$(side+key);el.replaceChildren();const empty=document.createElement("option");empty.value="";empty.textContent=L("请选择栏位","Select column");el.append(empty);
+    const el=$(side+key);el.replaceChildren();const empty=document.createElement("option");empty.value="";empty.textContent=optionalKeys.includes(key)?L("未提供 / 不选择","Not provided / skip"):L("请选择栏位","Select column");el.append(empty);
     header.forEach((name,i)=>{const opt=document.createElement("option");opt.value=String(i);opt.textContent=name+" [#"+(i+1)+"]";el.append(opt)});
   }
   function flip(side){const mode=$(side+"Mode").value;$(side+"Split").hidden=mode!=="split";$(side+"Signed").hidden=mode!=="signed";invalidate()}
@@ -18,8 +18,8 @@
       $(side+"Status").textContent=prefix+(m.mode?L("请手动选择不同的交易编号及金额栏；不猜测未知或重复表头。","Select distinct reference and amount columns manually. Unknown or duplicate headers are not guessed."):L("侦测到多种金额栏，请选择金额格式并确认映射。","Multiple amount formats detected. Select a format and verify its columns."));return
     }
     const names=m.mode==="split"?[t.header[m.ref],t.header[m.debit],t.header[m.credit]]:[t.header[m.ref],t.header[m.amount]];
-    const samples=api.normalize({...t,rows:t.rows.slice(0,3)},m).map(r=>L("第 ","Row ")+r.row+": "+(r.error?L("待核实","Review"):api.format(r.amount)));
-    $(side+"Status").textContent=prefix+L("映射：","Mapping: ")+names.map(x=>String(x).slice(0,60)).join(" → ")+L("。金额预览（入金正、出款负，尚未核实币别）：",". Amount preview (credit +, debit −, currency not yet validated): ")+samples.join(" · ")+L("。请人工确认后对账。",". Verify before reconciling.");
+    const samples=api.normalize({...t,rows:t.rows.slice(0,3)},m).map(r=>L("第 ","Row ")+r.row+": "+(r.error?L("待核实","Review"):api.format(r.amount)));const details=api.normalize({...t,rows:t.rows.slice(0,3)},m).map(r=>L("第 ","Row ")+r.row+": "+(r.person||L("姓名未提供","Name not provided"))+" | "+(r.date||L("日期未提供","Date not provided"))+" | "+(r.time||L("时间未提供","Time not provided")));
+    $(side+"Status").textContent=prefix+L("映射：","Mapping: ")+names.map(x=>String(x).slice(0,60)).join(" → ")+L("。金额预览（入金正、出款负，尚未核实币别）：",". Amount preview (credit +, debit −, currency not yet validated): ")+samples.join(" · ")+L("。请人工确认后对账。",". Verify before reconciling.")+L(" 交易资料："," Transaction details: ")+details.join(" · ");
   }
   function resetSource(side){books[side]=null;bookRows[side]=null;$(side+"Xlsx").hidden=true;$(side+"Sheet").replaceChildren();$(side+"Head").replaceChildren();}
   function showTable(side,t){
@@ -56,8 +56,13 @@
       $(side+"Head").value=candidates.length===1?String(candidates[0]):"";selectHead(side);
     }catch(e){if(epochs[side]===epoch){$(side+"Status").textContent=L("读取失败：","Read failed: ")+e.message;invalidate()}}
   }
-  function mapping(side){const index=k=>$(side+k).value===""?-1:Number($(side+k).value);return {numberFormat:$(side+"NumberFormat").value,mode:$(side+"Mode").value,ref:index("Ref"),amount:index("Amount"),debit:index("Debit"),credit:index("Credit")}}
+  function mapping(side){const index=k=>$(side+k).value===""?-1:Number($(side+k).value);return {numberFormat:$(side+"NumberFormat").value,mode:$(side+"Mode").value,ref:index("Ref"),amount:index("Amount"),debit:index("Debit"),credit:index("Credit"),person:index("Person"),date:index("Date"),time:index("Time")}}
   function wire(side){
+    const optional=document.createElement("div");optional.className="mapping";
+    for(const [key,title] of [["Person",L("姓名 / 选取来源原文（选填）","Person name / selected source text (optional)")],["Date",L("交易日期或日期时间原文（选填）","Transaction date or datetime, raw (optional)")],["Time",L("交易时间原文（选填）","Transaction time, raw (optional)")]]){
+      const label=document.createElement("label"),select=document.createElement("select");label.htmlFor=select.id=side+key;label.textContent=title;optional.append(label,select);
+    }
+    const note=document.createElement("small");note.textContent=L("只保留选定栏的原文；不推测姓名、日期、时间或时区。Excel 日期数字编号按原值保存；公式或错误值留空。","Selected source text only; names, dates, times and time zones are not inferred. Excel numeric date serials stay as raw values; formulas/errors are blank.");optional.append(note);$(side+"Map").append(optional);
     $(side+"Read").onclick=()=>load(side);
     $(side+"Text").oninput=()=>{epochs[side]++;resetSource(side);tables[side]=null;$(side+"Map").hidden=true;$(side+"Status").textContent=L("内容已变更，请重新读取栏位。","Content changed. Read columns again.");invalidate()};
     $(side+"File").onchange=async()=>{
@@ -234,7 +239,7 @@
       const action=document.createElement("td");if(item.priority==="matched"){action.textContent=L("不适用","Not applicable")}else{const button=document.createElement("button");button.type="button";button.className="reviewAction";button.textContent=item.reviewed?L("撤销复核","Undo review"):L("标记已复核","Mark reviewed");button.setAttribute("aria-label",button.textContent+" "+(x.ref||L("记录 ","Row ")+(item.index+1)));button.onclick=()=>{
         if(!result)return;if(reviewed.has(item.index))reviewed.delete(item.index);else reviewed.add(item.index);
         $("reviewFeedback").textContent=(reviewed.has(item.index)?L("已标记复核：","Marked reviewed: "):L("已撤销复核：","Review undone: "))+(x.ref||L("记录 ","Row ")+(item.index+1))+L("。交易对账状态不变。",". Reconciliation status is unchanged.");renderReview();renderRows();
-      };action.append(button)}tr.append(action);f.append(tr);
+      };action.append(button)}tr.append(action);for(const group of [x.p,x.b]){const td=document.createElement("td");for(const r of group.slice(0,20)){const line=document.createElement("div");line.textContent=api.sourceLocation(r)+": "+(r.person||L("姓名未提供","Name not provided"))+" | "+(r.date||L("日期未提供","Date not provided"))+" | "+(r.time||L("时间未提供","Time not provided"))+" | "+(r.amount==null?L("金额待核实","Amount unavailable"):r.amount>0n?L("入金 ","Incoming ")+api.format(r.amount):r.amount<0n?L("出款 ","Outgoing ")+api.format(-r.amount):"0.00");td.append(line)}if(!group.length)td.textContent="—";if(group.length>20){const more=document.createElement("small");more.textContent=L("其余请见逐笔 CSV / Excel","More rows in source CSV / Excel");td.append(more)}tr.append(td)}f.append(tr);
     }
     $("rows").append(f);
     $("rowCount").textContent=error||(arr.length?L("显示 ","Showing ")+(start+1)+"–"+(start+visible.length)+" / "+arr.length+L(" 组筛选记录。"," filtered groups."):L("没有符合条件的记录。","No matching records."));
@@ -322,6 +327,8 @@
     load("p");load("b");batchDemo=true;$("compare").click();$("settlementTitle").scrollIntoView({block:"start"});
   };
   $("clear").onclick=()=>{clearExtra();$("reportDate").value="";$("reportCurrency").value="";for(const side of ["p","b"]){epochs[side]++;resetSource(side);tables[side]=null;$(side+"Text").value="";$(side+"File").value="";$(side+"Map").hidden=true;$(side+"Status").textContent=L("等待资料","Waiting for data")}invalidate()};
+  const groupHeader=$("rows").parentElement.querySelector("thead tr");for(const title of [L("平台逐笔姓名 / 日期时间 / 进出金额","Platform names / date & time / directions"),L("银行逐笔姓名 / 日期时间 / 进出金额","Bank names / date & time / directions")]){const th=document.createElement("th");th.textContent=title;groupHeader.append(th)}
+  const sourceButton=document.createElement("button");sourceButton.type="button";sourceButton.id="exportSource";sourceButton.textContent=L("导出逐笔交易 CSV","Export individual transactions CSV");$("export").after(sourceButton);sourceButton.onclick=()=>{if(result)downloadText(api.exportSourceCSV(result),"FUTURE-X-Source-Transactions.csv")};
   $("exportXlsx").onclick=async()=>{if(!result)return;const snapshot=result;$("exportXlsx").disabled=true;try{const data=await window.FXExcel.exportReport(snapshot);if(result!==snapshot)return;if(nativeSave(new Blob([data]),"FUTURE-X-Reconciliation.xlsx"))return;const url=URL.createObjectURL(new Blob([data],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})),a=document.createElement("a");a.href=url;a.download="FUTURE-X-Reconciliation.xlsx";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch(e){status(L("Excel 导出失败：","Excel export failed: ")+e.message)}finally{$("exportXlsx").disabled=false}};
   $("export").onclick=()=>{if(!result)return;const blob=new Blob([api.exportCSV(result)],{type:"text/csv;charset=utf-8"});if(nativeSave(blob,"FUTURE-X-Reconciliation.csv"))return;const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="FUTURE-X-Reconciliation.csv";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)};
 })();

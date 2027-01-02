@@ -27,6 +27,22 @@ await page.locator('#pFile').setInputFiles({name:'ambiguous.xlsx',mimeType:'appl
 await page.waitForFunction(()=>document.querySelector('#pStatus').textContent.includes('Select the correct header row'));
 assert.equal(await page.locator('#pHead').inputValue(),'');assert.equal(await page.locator('#compare').isDisabled(),true);
 await choose('p','Head',1);assert.equal(await page.locator('#pRef').inputValue(),'1');assert.equal(await page.locator('#compare').isDisabled(),false);
+await load('p','Reference,Amount,Name,Date,Time\nS1,100,Alice,2027-01-03,01:02\nD,-5,<img src=x>,2027-01-03,02:00\nD,2,=BAD,2027-01-03,03:00');
+await load('b','Reference,Amount,Sender,Recipient,Date\nS1,100,Bob,Carol,2027-01-03T01:02:00+08:00');
+assert.equal(await page.locator('#bPerson').inputValue(),'');await choose('b','Person',2);
+assert.match(await page.locator('#pStatus').textContent(),/Alice.*2027-01-03.*01:02/);
+await page.locator('#compare').click();await page.locator('#filter').selectOption('all');
+assert.match(await page.locator('#rows').textContent(),/Alice.*2027-01-03.*01:02.*Incoming 100.00/);
+assert.match(await page.locator('#rows').textContent(),/<img src=x>.*Outgoing 5.00/);
+assert.equal(await page.locator('#rows img').count(),0);
+const out=await page.evaluate(async()=>{
+ const p=FXDual.parse('Reference,Amount,Name,Date,Time\nA,-1,=BAD,2027-01-03,06:00');
+ const r=FXDual.reconcile(FXDual.normalize(p,FXDual.suggestMapping(p.header)),[]);
+ const book=await FXExcel.open(await FXExcel.exportReport(r));
+ const rows=await book.rows(book.sheets.findIndex(s=>s.name==='Source Transactions'));
+ return rows[1].cells.map(c=>({value:c.value,formula:c.formula}));
+});
+assert.equal(out[4].value,'=BAD');assert.equal(out[4].formula,false);assert.equal(out[5].value,'2027-01-03');assert.equal(out[6].value,'06:00');assert.equal(out[9].value,'1.00');
 assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
 console.log('PASS: unknown and ambiguous headers, explicit mapping, exact result, stale mapping invalidation, XLSX headers, mobile width, zero network');
 }finally{await browser.close()}})().catch(e=>{console.error(e);process.exit(1)});

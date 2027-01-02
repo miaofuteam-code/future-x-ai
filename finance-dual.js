@@ -82,6 +82,9 @@
   // Header suggestions are exact aliases, never positional fallbacks or first-match guesses.
   const mappingHeader=x=>String(x??"").normalize("NFKC").trim().toLowerCase().replace(/[\s_.\-/()#]+/g,"");
   const MAPPING_ALIASES=Object.fromEntries(Object.entries({
+    person:["name","person","person name","customer name","payer name","payee name","sender","sender name","recipient","recipient name","beneficiary","beneficiary name","counterparty","counterparty name","account holder name","姓名","名字","付款人","收款人","付款人姓名","收款人姓名","汇款人","匯款人","交易对手","交易對手","nama","nama pelanggan","nama pengirim","nama penerima"],
+    date:["date","transaction date","transaction datetime","transaction date time","datetime","date time","posting date","payment date","交易日期","交易时间","交易時間","交易日期时间","交易日期時間","日期","付款日期","tarikh","tarikh transaksi"],
+    time:["time","transaction clock time","payment time","posting time","时间","時間","时刻","時刻","masa","masa transaksi"],
     ref:["reference","ref","reference no","reference number","bank reference","bank ref","bank reference no","transaction reference","transaction ref","transaction reference no","transaction id","transaction no","transaction number","order id","order no","order number","payment reference","payment ref","payment id","bank transaction id","merchant order no","id","编号","編號","订单号","訂單號","流水号","流水號","交易编号","交易編號","交易序號","交易序号","参考编号","參考編號","交易参考编号","交易參考編號","转账编号","轉帳編號","付款编号","付款編號","rujukan","no rujukan","nombor rujukan","id transaksi"],
     amount:["signed amount","amount","transaction amount","net amount","total","金额","金額","交易金额","交易金額","净额","淨額","amaun","jumlah","amaun transaksi","jumlah transaksi"],
     debit:["debit","debit amount","amount debit","withdrawal","withdrawal amount","出款","支出","借方","借方金额","借方金額","出款金额","出款金額","amaun debit","jumlah debit","wang keluar"],
@@ -94,19 +97,20 @@
     const splitSeen=candidates.debit.length>0||candidates.credit.length>0, signedSeen=candidates.amount.length>0;
     // More than one plausible amount format requires manual selection.
     const mode=splitSeen&&signedSeen?"":splitSeen?"split":"signed";
-    return {mode,ref:unique("ref"),amount:unique("amount"),debit:unique("debit"),credit:unique("credit")};
+    return {mode,ref:unique("ref"),amount:unique("amount"),debit:unique("debit"),credit:unique("credit"),person:unique("person"),date:unique("date"),time:unique("time")};
   }
   function mappingValid(header,map){
     const validIndex=i=>Number.isInteger(i)&&i>=0&&i<header.length;
     const indices=map.mode==="split"?[map.ref,map.debit,map.credit]:[map.ref,map.amount];
-    return (map.mode==="split"||map.mode==="signed")&&indices.every(validIndex)&&new Set(indices).size===indices.length;
+    const optional=["person","date","time"].map(k=>map[k]??-1).filter(i=>i!==-1);const all=[...indices,...optional];return (map.mode==="split"||map.mode==="signed")&&all.every(validIndex)&&new Set(all).size===all.length;
   }
   function normalize(table,map){
     const indices=map.mode==="split"?[map.ref,map.debit,map.credit]:[map.ref,map.amount];
     if(!mappingValid(table.header,map))throw Error(L("请选取不同的正确栏位 / Map distinct columns","Map distinct columns"));
     return table.rows.map(({cells,row,invalidCols=[]})=>{
       let raw=(cells[map.ref]??"").trim();const ref=raw.length>0&&raw.length<=128&&!/[\u0000-\u001f\u007f]/.test(raw)?raw:"";
-      const out={ref,row,amount:null,error:""};
+      const sourceText=k=>Number.isInteger(map[k])&&map[k]>=0&&!invalidCols.includes(map[k])?String(cells[map[k]]??""):"";
+      const out={ref,row,amount:null,error:""};for(const k of ["person","date","time"])if(Number.isInteger(map[k])&&map[k]>=0)out[k]=sourceText(k);
       try{
         if(!ref)throw Error(L("缺少或无效编号 / Missing or invalid reference","Missing or invalid reference"));
         if(cells.length!==table.header.length)throw Error(L("栏位数不符 / Column count mismatch","Column count mismatch"));
@@ -257,7 +261,7 @@
       if(reviewState==="pending"&&(x.priority==="matched"||x.reviewed))return false;
       if(reviewState==="reviewed"&&!x.reviewed)return false;
       if(amount!==null&&![e.pAmount,e.bAmount,e.delta].some(n=>n!==null&&abs(n)===amount))return false;
-      if(q&&![e.ref,e.note,...e.b.map(sourceLocation),...e.p.map(r=>String(r.row))].some(v=>String(v).toLowerCase().includes(q)))return false;
+      if(q&&![e.ref,e.note,...e.b.map(sourceLocation),...e.p.map(r=>String(r.row)),...[...e.p,...e.b].flatMap(r=>[r.person??"",r.date??"",r.time??""])].some(v=>String(v).toLowerCase().includes(q)))return false;
       return true;
     });
     const rank={high:2,medium:1,matched:0};
@@ -266,8 +270,15 @@
     else if(sort==="priority")arr.sort((a,b)=>rank[b.priority]-rank[a.priority]||Number(a.reviewed)-Number(b.reviewed)||(a.absDelta===null&&b.absDelta!==null?-1:a.absDelta!==null&&b.absDelta===null?1:compareDelta(a,b))||a.index-b.index);
     return arr;
   }
+  function sourceDescription(rows){
+    return rows.slice(0,20).map(r=>sourceLocation(r)+": "+(r.person||"Not provided")+" | "+(r.date||"Not provided")+" | "+(r.time||"Not provided")+" | "+(r.amount==null?"Not available":r.amount>0n?"Incoming "+format(r.amount):r.amount<0n?"Outgoing "+format(-r.amount):"Zero "+format(r.amount))).join("\n")+(rows.length>20?"\nMore rows in Source Transactions CSV / Excel":"");
+  }
+  function sourceDetailRows(result){
+    return [["Side","Source","Source row","Reference","Name / selected source text","Source transaction date / datetime (raw)","Source transaction time (raw)","Signed amount","Incoming","Outgoing","Direction","Group status","Row error","Report date (user supplied)","Currency (user supplied)"],...result.entries.flatMap(e=>[...e.p.map(r=>["Platform",r]),...e.b.map(r=>["Bank",r])].map(([side,r])=>[side,r.source||side,r.row,r.ref,r.person||"",r.date||"",r.time||"",r.amount,r.amount==null?null:r.amount>0n?r.amount:0n,r.amount==null?null:r.amount<0n?-r.amount:0n,r.amount==null?"Unavailable":r.amount>0n?"Incoming":r.amount<0n?"Outgoing":"Zero",ERR[e.kind],r.error||"",result.reportDate||"",result.currency||""]))];
+  }
+  function exportSourceCSV(result){return "\uFEFF"+sourceDetailRows(result).map(row=>row.map(v=>typeof v==="bigint"?safeCell(format(v),false):safeCell(v)).join(",")).join("\r\n")}
   function reviewRows(review,items=filterReview(review)){
-    return [["Reference","Reconciliation status","Review priority","Review status","Reason","Platform amount","Bank amount","Bank minus platform","Absolute difference","Platform rows","Bank source locations","Note","Review threshold"],...items.map(x=>{const e=x.entry;return [e.ref,ERR[e.kind],PRIORITY[x.priority],x.priority==="matched"?"Not applicable":x.reviewed?"Marked reviewed":"Pending",x.reason,e.pAmount,e.bAmount,e.delta,x.absDelta,e.p.map(r=>r.row).join(";"),e.b.map(sourceLocation).join(";"),e.note,review.threshold]})];
+    return [["Reference","Reconciliation status","Review priority","Review status","Reason","Platform amount","Bank amount","Bank minus platform","Absolute difference","Platform rows","Bank source locations","Note","Review threshold","Platform source transaction details","Bank source transaction details"],...items.map(x=>{const e=x.entry;return [e.ref,ERR[e.kind],PRIORITY[x.priority],x.priority==="matched"?"Not applicable":x.reviewed?"Marked reviewed":"Pending",x.reason,e.pAmount,e.bAmount,e.delta,x.absDelta,e.p.map(r=>r.row).join(";"),e.b.map(sourceLocation).join(";"),e.note,review.threshold,sourceDescription(e.p),sourceDescription(e.b)]})];
   }
   function exportReviewCSV(review,items,meta={}){
     const rows=reviewRows(review,items).map((row,i)=>[...row,...(i?[meta.reportDate||"",meta.currency||""]:["Report date (user supplied)","Currency (user supplied)"])]);return "\uFEFF"+rows.map(row=>row.map(v=>typeof v==="bigint"?safeCell(format(v),false):safeCell(v)).join(",")).join("\r\n");
@@ -278,10 +289,10 @@
     return '"'+s.replaceAll('"','""')+'"';
   }
   function exportCSV(result){
-    const meta=result.currencyCheck;const header=["Reference","Status","Platform rows","Bank rows","Platform amount","Bank amount","Bank minus platform","Note","Bank source locations",...(meta?["Report date","Currency","Currency check"]:[])].map(x=>safeCell(x)).join(",");
-    const rows=result.entries.map(x=>[safeCell(x.ref),safeCell(ERR[x.kind]),safeCell(x.p.map(y=>y.row).join(";")),safeCell(x.b.map(y=>y.row).join(";")),safeCell(format(x.pAmount),false),safeCell(format(x.bAmount),false),safeCell(format(x.delta),false),safeCell(x.note),safeCell(x.b.map(sourceLocation).join(";")),...(meta?[safeCell(result.reportDate||""),safeCell(result.currency||""),safeCell(currencySummary(meta))]:[])].join(","));
+    const meta=result.currencyCheck;const header=["Reference","Status","Platform rows","Bank rows","Platform amount","Bank amount","Bank minus platform","Note","Bank source locations","Platform source transaction details","Bank source transaction details",...(meta?["Report date","Currency","Currency check"]:[])].map(x=>safeCell(x)).join(",");
+    const rows=result.entries.map(x=>[safeCell(x.ref),safeCell(ERR[x.kind]),safeCell(x.p.map(y=>y.row).join(";")),safeCell(x.b.map(y=>y.row).join(";")),safeCell(format(x.pAmount),false),safeCell(format(x.bAmount),false),safeCell(format(x.delta),false),safeCell(x.note),safeCell(x.b.map(sourceLocation).join(";")),safeCell(sourceDescription(x.p)),safeCell(sourceDescription(x.b)),...(meta?[safeCell(result.reportDate||""),safeCell(result.currency||""),safeCell(currencySummary(meta))]:[])].join(","));
     return "\uFEFF"+[header,...rows].join("\r\n");
   }
-  return {parse,cents,format,normalize,suggestMapping,mappingValid,currencyCheck,currencySummary,currencies:CURRENCIES,reconcile,exportCSV,settlementChecks,exportSettlementCSV,combineBanks,sourceLocation,dailySnapshot,saveSnapshot,exportHistory,buildReview,filterReview,reviewRows,exportReviewCSV,priorities:PRIORITY,labels:ERR};
+  return {parse,cents,format,normalize,suggestMapping,mappingValid,currencyCheck,currencySummary,currencies:CURRENCIES,reconcile,exportCSV,sourceDetailRows,exportSourceCSV,sourceDescription,settlementChecks,exportSettlementCSV,combineBanks,sourceLocation,dailySnapshot,saveSnapshot,exportHistory,buildReview,filterReview,reviewRows,exportReviewCSV,priorities:PRIORITY,labels:ERR};
 });
 
