@@ -37,6 +37,7 @@ jobs:
           node tests/finance-settlement-ui.cjs
           node tests/finance-currency-ui.cjs
           node tests/finance-english-ui.cjs
+          node tests/finance-mapping-ui.cjs
       - uses: actions/setup-java@v5
         with:
           distribution: temurin

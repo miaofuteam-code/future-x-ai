@@ -79,10 +79,31 @@
     const n=BigInt(a)*100n+BigInt(b.padEnd(2,"0"));return neg?-n:n;
   }
   function format(n){if(n===null||n===undefined)return "";const neg=n<0n;if(neg)n=-n;return (neg?"-":"")+(n/100n).toString()+"."+(n%100n).toString().padStart(2,"0")}
-  function normalize(table,map){
-    const validIndex=i=>Number.isInteger(i)&&i>=0&&i<table.header.length;
+  // Header suggestions are exact aliases, never positional fallbacks or first-match guesses.
+  const mappingHeader=x=>String(x??"").normalize("NFKC").trim().toLowerCase().replace(/[\s_.\-/()#]+/g,"");
+  const MAPPING_ALIASES=Object.fromEntries(Object.entries({
+    ref:["reference","ref","reference no","reference number","bank reference","bank ref","bank reference no","transaction reference","transaction ref","transaction reference no","transaction id","transaction no","transaction number","order id","order no","order number","payment reference","payment ref","payment id","bank transaction id","merchant order no","id","编号","編號","订单号","訂單號","流水号","流水號","交易编号","交易編號","交易序號","交易序号","参考编号","參考編號","交易参考编号","交易參考編號","转账编号","轉帳編號","付款编号","付款編號","rujukan","no rujukan","nombor rujukan","id transaksi"],
+    amount:["signed amount","amount","transaction amount","net amount","total","金额","金額","交易金额","交易金額","净额","淨額","amaun","jumlah","amaun transaksi","jumlah transaksi"],
+    debit:["debit","debit amount","amount debit","withdrawal","withdrawal amount","出款","支出","借方","借方金额","借方金額","出款金额","出款金額","amaun debit","jumlah debit","wang keluar"],
+    credit:["credit","credit amount","amount credit","deposit","deposit amount","入金","收入","贷方","貸方","贷方金额","貸方金額","入金金额","入金金額","kredit","amaun kredit","jumlah kredit","wang masuk"]
+  }).map(([key,aliases])=>[key,new Set(aliases.map(mappingHeader))]));
+  function suggestMapping(header) {
+    const normalized=header.map(mappingHeader), candidates={};
+    for(const [key,words] of Object.entries(MAPPING_ALIASES))candidates[key]=normalized.map((name,i)=>words.has(name)?i:-1).filter(i=>i>=0);
+    const unique=key=>candidates[key].length===1?candidates[key][0]:-1;
+    const splitSeen=candidates.debit.length>0||candidates.credit.length>0, signedSeen=candidates.amount.length>0;
+    // More than one plausible amount format requires manual selection.
+    const mode=splitSeen&&signedSeen?"":splitSeen?"split":"signed";
+    return {mode,ref:unique("ref"),amount:unique("amount"),debit:unique("debit"),credit:unique("credit")};
+  }
+  function mappingValid(header,map){
+    const validIndex=i=>Number.isInteger(i)&&i>=0&&i<header.length;
     const indices=map.mode==="split"?[map.ref,map.debit,map.credit]:[map.ref,map.amount];
-    if((map.mode!=="split"&&map.mode!=="signed")||!indices.every(validIndex)||new Set(indices).size!==indices.length)throw Error(L("请选取不同的正确栏位 / Map distinct columns","Map distinct columns"));
+    return (map.mode==="split"||map.mode==="signed")&&indices.every(validIndex)&&new Set(indices).size===indices.length;
+  }
+  function normalize(table,map){
+    const indices=map.mode==="split"?[map.ref,map.debit,map.credit]:[map.ref,map.amount];
+    if(!mappingValid(table.header,map))throw Error(L("请选取不同的正确栏位 / Map distinct columns","Map distinct columns"));
     return table.rows.map(({cells,row,invalidCols=[]})=>{
       let raw=(cells[map.ref]??"").trim();const ref=raw.length>0&&raw.length<=128&&!/[\u0000-\u001f\u007f]/.test(raw)?raw:"";
       const out={ref,row,amount:null,error:""};
@@ -261,6 +282,6 @@
     const rows=result.entries.map(x=>[safeCell(x.ref),safeCell(ERR[x.kind]),safeCell(x.p.map(y=>y.row).join(";")),safeCell(x.b.map(y=>y.row).join(";")),safeCell(format(x.pAmount),false),safeCell(format(x.bAmount),false),safeCell(format(x.delta),false),safeCell(x.note),safeCell(x.b.map(sourceLocation).join(";")),...(meta?[safeCell(result.reportDate||""),safeCell(result.currency||""),safeCell(currencySummary(meta))]:[])].join(","));
     return "\uFEFF"+[header,...rows].join("\r\n");
   }
-  return {parse,cents,format,normalize,currencyCheck,currencySummary,currencies:CURRENCIES,reconcile,exportCSV,settlementChecks,exportSettlementCSV,combineBanks,sourceLocation,dailySnapshot,saveSnapshot,exportHistory,buildReview,filterReview,reviewRows,exportReviewCSV,priorities:PRIORITY,labels:ERR};
+  return {parse,cents,format,normalize,suggestMapping,mappingValid,currencyCheck,currencySummary,currencies:CURRENCIES,reconcile,exportCSV,settlementChecks,exportSettlementCSV,combineBanks,sourceLocation,dailySnapshot,saveSnapshot,exportHistory,buildReview,filterReview,reviewRows,exportReviewCSV,priorities:PRIORITY,labels:ERR};
 });
 

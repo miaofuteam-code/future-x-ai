@@ -3,29 +3,34 @@
   const english=document.documentElement.lang==="en",L=(zh,en)=>english?en:zh;
   const swap=document.getElementById("languageSwitch");if(swap)swap.addEventListener("click",e=>{if(!confirm(L("切換語言將離開本頁；未匯出或加密保存的資料會清除。繼續？","Switch language? Unsaved data and review marks in this session will be lost. Export or save an encrypted archive first.")))e.preventDefault()});
   const $=id=>document.getElementById(id),api=window.FXDual,vault=window.FXVault,insights=window.FXInsights;
-  const tables={p:null,b:null},epochs={p:0,b:0},books={p:null,b:null},bookRows={p:null,b:null};let batchDemo=false,result=null,history=[],templates=[],vaultBusy=false,insightDemo=false,activeInsight=null,insightExportBusy=false,threshold=10000n,reviewed=new Set(),page=0,filteredItems=[];const pageSize=100;const bankSides=["b"],bankTemplate=$("bCard").cloneNode(true);const ready=()=>!!tables.p&&bankSides.every(side=>!!tables[side]);const status=t=>{$("runStatus").textContent=t};
+  const tables={p:null,b:null},epochs={p:0,b:0},books={p:null,b:null},bookRows={p:null,b:null};let batchDemo=false,result=null,history=[],templates=[],vaultBusy=false,insightDemo=false,activeInsight=null,insightExportBusy=false,threshold=10000n,reviewed=new Set(),page=0,filteredItems=[];const pageSize=100;const bankSides=["b"],bankTemplate=$("bCard").cloneNode(true);const loaded=()=>!!tables.p&&bankSides.every(side=>!!tables[side]);const ready=()=>loaded()&&["p",...bankSides].every(side=>api.mappingValid(tables[side].header,mapping(side)));const status=t=>{$("runStatus").textContent=t};
   const mapKeys=["Ref","Amount","Debit","Credit"];
   for(const [code,minor] of Object.entries(api.currencies)){const o=document.createElement("option");o.value=code;o.label=code+" · "+minor+" minor digits";$("currencyOptions").append(o)}
-  function invalidate(){$("currencyStatus").textContent="";result=null;reviewed=new Set();page=0;filteredItems=[];$("report").hidden=true;$("rows").replaceChildren();$("counts").replaceChildren();status(ready()?L("栏位已读取，检查映射后开始对账。","Columns read. Check mapping, then reconcile."):L("请先读取平台及所有已添加银行流水。","Read the platform and every added bank source first."));$("compare").disabled=!ready();refreshVaultControls()}
+  function invalidate(){$("currencyStatus").textContent="";result=null;reviewed=new Set();page=0;filteredItems=[];$("report").hidden=true;$("rows").replaceChildren();$("counts").replaceChildren();for(const side of ["p",...bankSides])if(tables[side])renderMapping(side);status(ready()?L("栏位已读取，请核实每份映射及金额方向后开始对账。","Columns read. Verify every mapping and amount direction, then reconcile."):loaded()?L("请为每份流水选择不同且完整的正确栏位。","Select distinct required columns for each source."):L("请先读取平台及所有已添加银行流水。","Read the platform and every added bank source first."));$("compare").disabled=!ready();refreshVaultControls()}
   function setOptions(side,key,header){
-    const el=$(side+key);el.replaceChildren();
+    const el=$(side+key);el.replaceChildren();const empty=document.createElement("option");empty.value="";empty.textContent=L("请选择栏位","Select column");el.append(empty);
     header.forEach((name,i)=>{const opt=document.createElement("option");opt.value=String(i);opt.textContent=name+" [#"+(i+1)+"]";el.append(opt)});
   }
-  function guess(header,patterns,fallback){const i=header.findIndex(h=>patterns.some(r=>r.test(h)));return i<0?Math.min(fallback,header.length-1):i}
-  function flip(side){const split=$(side+"Mode").value==="split";$(side+"Split").hidden=!split;$(side+"Signed").hidden=split;invalidate()}
+  function flip(side){const mode=$(side+"Mode").value;$(side+"Split").hidden=mode!=="split";$(side+"Signed").hidden=mode!=="signed";invalidate()}
+  function renderMapping(side){
+    const t=tables[side],m=mapping(side),prefix=L("已读取 ","Read ")+t.rows.length+L(" 笔记录、"," rows, ")+t.header.length+L(" 个栏位。 "," columns. ");
+    if(!api.mappingValid(t.header,m)){
+      $(side+"Status").textContent=prefix+(m.mode?L("请手动选择不同的交易编号及金额栏；不猜测未知或重复表头。","Select distinct reference and amount columns manually. Unknown or duplicate headers are not guessed."):L("侦测到多种金额栏，请选择金额格式并确认映射。","Multiple amount formats detected. Select a format and verify its columns."));return
+    }
+    const names=m.mode==="split"?[t.header[m.ref],t.header[m.debit],t.header[m.credit]]:[t.header[m.ref],t.header[m.amount]];
+    const samples=api.normalize({...t,rows:t.rows.slice(0,3)},m).map(r=>L("第 ","Row ")+r.row+": "+(r.error?L("待核实","Review"):api.format(r.amount)));
+    $(side+"Status").textContent=prefix+L("映射：","Mapping: ")+names.map(x=>String(x).slice(0,60)).join(" → ")+L("。金额预览（入金正、出款负，尚未核实币别）：",". Amount preview (credit +, debit −, currency not yet validated): ")+samples.join(" · ")+L("。请人工确认后对账。",". Verify before reconciling.");
+  }
   function resetSource(side){books[side]=null;bookRows[side]=null;$(side+"Xlsx").hidden=true;$(side+"Sheet").replaceChildren();$(side+"Head").replaceChildren();}
   function showTable(side,t){
     tables[side]=t;
     $(side+"NumberFormat").value="decimal-dot";$(side+"NumberFormat").disabled=!!books[side];
     for(const k of mapKeys)setOptions(side,k,t.header);
-    const ref=guess(t.header,[/^(reference|ref|id|transaction.?id|order.?id|编号|订单号|流水号|交易编号)$/i],0);
-    const amount=guess(t.header,[/^(signed.?amount|amount|total|金额|交易金额)$/i],ref===0?1:0);
-    const debit=guess(t.header,[/^debit$|出款|支出|借方/i],-1),credit=guess(t.header,[/^credit$|入金|收入|贷方/i],-1);
-    $(side+"Ref").value=String(ref);$(side+"Amount").value=String(amount);
-    if(debit>=0)$(side+"Debit").value=String(debit);
-    if(credit>=0)$(side+"Credit").value=String(credit);
-    $(side+"Mode").value=debit>=0&&credit>=0&&debit!==credit?"split":"signed";
-    $(side+"Map").hidden=false;$(side+"Status").textContent=L("已读取 ","Read ")+t.rows.length+L(" 笔记录、"," rows, ")+t.header.length+L(" 个栏位。请检查自动识别的栏位。"," columns. Verify the suggested mapping.");flip(side);
+    const m=api.suggestMapping(t.header),mode=$(side+"Mode");
+    if(!Array.from(mode.options).some(o=>o.value==="")){const empty=document.createElement("option");empty.value="";empty.textContent=L("请选择金额格式","Select amount format");mode.insertBefore(empty,mode.firstChild);}
+    mode.value=m.mode;
+    for(const k of mapKeys){const i=m[k.toLowerCase()];$(side+k).value=i>=0?String(i):"";}
+    $(side+"Map").hidden=false;flip(side);
   }
   function load(side){
     epochs[side]++;resetSource(side);tables[side]=null;$(side+"Map").hidden=true;invalidate();
@@ -33,7 +38,7 @@
   }
   function selectHead(side){
     tables[side]=null;$(side+"Map").hidden=true;invalidate();
-    try{showTable(side,window.FXExcel.toTable(bookRows[side],Number($(side+"Head").value)))}catch(e){$(side+"Status").textContent=e.message}
+    try{const value=$(side+"Head").value;if(value==="")throw Error(L("请选择正确表头行，再确认栏位。","Select the correct header row, then verify its columns."));showTable(side,window.FXExcel.toTable(bookRows[side],Number(value)))}catch(e){$(side+"Status").textContent=e.message}
   }
   async function readSheet(side){
     const book=books[side];if(!book)return;
@@ -42,16 +47,16 @@
     try{
       const rows=await book.rows(Number($(side+"Sheet").value));if(epochs[side]!==epoch||books[side]!==book)return;
       if(rows.length<2)throw Error(L("工作表需要标题及交易记录","Worksheet needs a header and transaction rows."));
-      bookRows[side]=rows;let best=0,found=false;
+      bookRows[side]=rows;const candidates=[];const headerSelect=$(side+"Head"),empty=document.createElement("option");empty.value="";empty.textContent=L("请选择表头行","Select header row");headerSelect.append(empty);
       for(let i=0;i<Math.min(rows.length-1,50);i++){
         const row=rows[i],values=Array.from(row.cells,c=>String(c?.value??'').trim()),opt=document.createElement('option');
         opt.value=String(i);opt.textContent=L("第 ","Row ")+row.line+L(" 行：",": ")+values.filter(Boolean).slice(0,5).join(" | ").slice(0,140);$(side+"Head").append(opt);
-        if(!found&&values.some(v=>/^(reference|ref|id|transaction.?id|order.?id|编号|订单号|流水号|交易编号)$/i.test(v))&&values.some(v=>/amount|debit|credit|金额|入金|出款/i.test(v))){best=i;found=true}
+        const guessed=api.suggestMapping(values);if(api.mappingValid(values,guessed))candidates.push(i);
       }
-      $(side+"Head").value=String(best);selectHead(side);
+      $(side+"Head").value=candidates.length===1?String(candidates[0]):"";selectHead(side);
     }catch(e){if(epochs[side]===epoch){$(side+"Status").textContent=L("读取失败：","Read failed: ")+e.message;invalidate()}}
   }
-  function mapping(side){return {numberFormat:$(side+"NumberFormat").value,mode:$(side+"Mode").value,ref:Number($(side+"Ref").value),amount:Number($(side+"Amount").value),debit:Number($(side+"Debit").value),credit:Number($(side+"Credit").value)}}
+  function mapping(side){const index=k=>$(side+k).value===""?-1:Number($(side+k).value);return {numberFormat:$(side+"NumberFormat").value,mode:$(side+"Mode").value,ref:index("Ref"),amount:index("Amount"),debit:index("Debit"),credit:index("Credit")}}
   function wire(side){
     $(side+"Read").onclick=()=>load(side);
     $(side+"Text").oninput=()=>{epochs[side]++;resetSource(side);tables[side]=null;$(side+"Map").hidden=true;$(side+"Status").textContent=L("内容已变更，请重新读取栏位。","Content changed. Read columns again.");invalidate()};
