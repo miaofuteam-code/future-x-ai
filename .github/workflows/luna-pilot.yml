@@ -36,6 +36,7 @@ jobs:
           node tests/commercial-phase3-polish-ui.cjs
           node tests/finance-settlement-ui.cjs
           node tests/finance-currency-ui.cjs
+          node tests/finance-english-ui.cjs
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -59,6 +60,7 @@ jobs:
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging unsigned/*.apk | grep -F 'com.miaofuteam.futurexai.lunapilot'
           if "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging unsigned/*.apk | grep -q application-debuggable; then exit 1; fi
           unzip -p unsigned/*.apk assets/membership.js | grep -F 'future-x-ai-commercial-test.miaofuteam.workers.dev'
+          unzip -p unsigned/*.apk assets/finance-dual-en.html | grep -F 'lang="en"'
           for a in pilot-invite.js luna-demo.js luna-memory.js luna-presence.js; do unzip -l unsigned/*.apk | grep -F assets/$a; done
       - name: Verify separately identified internal preview
         run: |

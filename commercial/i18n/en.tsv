@@ -1,0 +1,201 @@
+FUTURE X AI 12.1 | 双流水对账	Luna Finance | Reconciliation
+返回工作台 / Workspace	Back to workspace
+双流水对账	Reconciliation
+合并最多五份银行流水，核对金额、追踪来源、搜索异常并管理人工复核。	Compare up to five bank statements against platform records, trace sources and review exceptions.
+资料只在本机页面处理，不上传；默认不持久储存，可主动保存加密保险库。所有流水须为相同币别、相同期间，并使用相同的编号及金额方向。	Data stays on this device and is not saved by default. You can save an encrypted archive. Use the same currency, period, reference and amount direction in all sources.
+载入模拟数据	Load sample data
+载入分项审查示例	Load credit/debit demo
+清除流水（保留日汇总）	Clear transactions (keep daily summaries)
+载入多银行示例	Load multi-bank demo
+批次結算示範 / Batch demo	Settlement batch demo
+平台流水 / Platform	Platform transactions
+选择 XLSX / UTF-8 CSV / TSV 文件	Choose XLSX / UTF-8 CSV / TSV file
+Excel 工作表	Excel worksheet
+Excel 表头行	Excel header row
+Excel 编号若有前导零，请在原始工作簿存为文本格式；公式和错误值会排除。	Save references with leading zeros as text in the source workbook. Formulas and error values are excluded.
+或粘贴含标题的表格	Or paste a table with headers
+读取栏位	Read columns
+等待资料	Waiting for data
+交易编号	Reference
+金额格式	Amount layout
+单一带正负金额（入金正、出款负）	One signed amount (credit positive, debit negative)
+Debit / Credit 分列	Separate debit / credit columns
+文字金額格式 / Number format	Number format
+金额	Amount
+Debit / 出款	Debit
+Credit / 入金	Credit
+银行流水 1 / Bank 1	Bank 1
+来源名称（选填）	Source name (optional)
+例如 RHB / Maybank	e.g. RHB / Maybank
++ 添加银行流水	+ Add bank source
+1 / 5 份银行来源	1 / 5 bank sources
+合计最多 10,000 笔银行记录。全部已添加来源均需读取后才能开始；跨银行相同编号整组排除，不自动去重。	Up to 10,000 bank rows combined. Read all added sources before starting. Duplicate references across banks are excluded as a group, not automatically deduplicated.
+报告日期（选填）	Report date (optional)
+單一幣別 / Currency (ISO 4217)	Single currency (ISO 4217)
+每次僅核對一種幣別。若檔案含可辨識幣別欄，必須與指定幣別一致；沒有該欄的來源必須自行確認。支援指定的 0 或 2 位小數幣別；不支援匯率換算、不自動猜測格式。未指定幣別僅可做數值核對。日期由使用者填寫，不篩選交易。	Reconcile one currency at a time. Recognised currency columns must match the selected currency; verify unlabeled sources manually. Selected currencies with 0 or 2 minor digits are supported. No FX conversion or automatic number-format guessing. Without a currency, this is a numeric comparison only. The report date is a label, not a transaction filter.
+银行栏位模板（选填）	Bank column templates (optional)
+模板只记录栏位名称及借贷模式，不包含交易内容、文字金額格式或幣別。应用时必须在当前文件找到唯一同名栏位，并请人工确认。	Templates save only column names and debit/credit layout, not transaction content, number format or currency. Each mapped column must be unique in the current file. Confirm manually.
+银行来源	Bank source
+模板名称	Template name
+例如 RHB 对账格式	e.g. RHB mapping
+已保存模板	Saved templates
+保存 / 更新模板	Save / update template
+应用模板	Apply template
+删除所选模板	Delete selected template
+模板默认只在本次页面保留，可纳入加密保险库。	Templates remain in this session unless saved in an encrypted archive.
+开始对账	Run reconciliation
+请先读取平台及所有已添加银行流水。	Read the platform and every added bank source first.
+对账结果	Reconciliation results
+导出完整 Excel 报告	Export full Excel report
+导出 CSV 明细	Export CSV details
+平台可比净金额	Platform comparable net
+银行可比净金额	Bank comparable net
+银行 − 平台	Bank − platform
+异常管理仪表板	Exception dashboard
+查看高优先异常	Show high-priority exceptions
+高优先异常	High priority
+一般复核	Review
+一致组	Matched groups
+待人工复核	Pending manual review
+人工复核进度	Manual review progress
+高优先差额门槛（绝对金额）	High-priority threshold (absolute amount)
+应用门槛	Apply threshold
+重复及无效记录始终高优先；其余异常按差额绝对值与门槛比较。一致记录不需标记。优先级仅供对账复核，不代表欺诈、损失或审计结论。	Duplicate and invalid records are always high priority. Other exceptions use the absolute difference threshold. Matched records need no mark. Priority is for review only, not evidence of fraud, loss or an audit conclusion.
+入金与出款分项核对	Credit and debit breakdown
+入金为正金额，出款为负金额的绝对值。差额为银行减平台。以下仅包含有效、唯一编号记录。	Credits are positive; debits are the absolute value of negative amounts. Difference is bank minus platform. Only valid, unique references are included.
+入出款分项核对	Credit and debit breakdown
+类型	Type
+平台	Platform
+银行	Bank
+差额	Difference
+入金 Credit	Credit
+出款 Debit	Debit
+净额 Net	Net
+银行来源明细	Bank source details
+金额为可比记录；重复或无效编号整组排除。各来源合计等于银行可比金额。	Amounts cover comparable records only. Duplicate or invalid reference groups are excluded. Source totals equal the comparable bank amount.
+银行来源汇总	Bank source summary
+来源	Source
+记录	Rows
+排除	Excluded
+入金	Credit
+出款	Debit
+净额	Net
+一致	Matched
+差异	Mismatch
+平台缺少	Missing in platform
+加入 / 更新日汇总	Add / update daily summary
+填写日期和币别后可保存当前日汇总（仅本次页面）。	Enter a date and currency to save this daily summary in the session.
+同金额候选配对	Same-amount candidates
+只比较两边缺少对应编号的有效非零记录。编号不同且带符号金额相同，只是候选线索；不能确认是同一笔交易。不会自动更新对账结果。	Only compares valid nonzero records missing a counterpart on either side. Identical signed amounts with different references are clues, not confirmed matches. Results are not updated automatically.
+待人工核实候选	Candidates for manual verification
+带符号金额	Signed amount
+平台缺少银行对应编号	Platform records missing bank counterpart
+银行缺少平台对应编号	Bank records missing platform counterpart
+判定	Assessment
+批次結算檢查 / Settlement batches	Settlement batch checks
+僅適用兩邊已選取同一結算批次編號、同幣別與期間的資料。如使用一般交易編號，重複資料不代表合併付款。檢查不改變原本對帳結果，不確認付款。需人工核實原始結算報告、手續費與退款。	Use only when both sources map the same settlement batch ID, currency and period. Duplicate transaction IDs do not prove combined payouts. Checks do not alter reconciliation or confirm payment. Verify original settlement reports, fees and refunds manually.
+批次結算候選	Settlement candidates
+批次編號	Batch ID
+平台筆數	Platform rows
+銀行筆數	Bank rows
+平台淨額	Platform net
+銀行淨額	Bank net
+差額	Difference
+狀態	Status
+匯出批次檢查 CSV	Export settlement checks CSV
+交易查询及复核清单	Transaction search and review
+交易编号、来源、行号或说明	Reference, source, row or note
+例如 A001、Bank 2	e.g. A001, Bank 2
+精确绝对金额（平台、银行或差额）	Exact absolute amount (platform, bank or difference)
+例如 0.89	e.g. 0.89
+显示结果	Show results
+全部异常	All exceptions
+金额差异	Amount mismatch
+银行缺少	Missing in bank
+重复编号	Duplicate reference
+无效记录	Invalid record
+所有记录	All records
+复核优先级	Review priority
+全部优先级	All priorities
+高优先	High priority
+所有来源	All sources
+没有银行对应记录	No matching bank record
+人工复核状态	Manual review status
+全部状态	All statuses
+待复核	Pending review
+已标记复核	Marked reviewed
+排序	Sort
+优先级（未复核优先）	Priority (pending first)
+绝对差额由大到小	Absolute difference, largest first
+原始顺序	Original order
+重置筛选	Reset filters
+导出筛选清单 CSV	Export filtered CSV
+对账结果（可横向滚动）	Reconciliation results (scroll horizontally)
+编号	Reference
+状态	Status
+平台金额	Platform amount
+银行金额	Bank amount
+平台行	Platform rows
+银行来源 / 行	Bank source / row
+说明	Note
+人工复核	Manual review
+上一页	Previous
+下一页	Next
+标记复核仅表示人工查看过，不改变交易结果、差额或候选配对。重新对账或关闭页面将清空复核标记；请先导出。筛选清单包含所有符合条件的记录，不限当前页面。	Review marks indicate a manual check only; they do not change results, differences or candidates. Re-running or closing clears review marks; export first. Filtered export includes all matching rows, not just this page.
+差额为银行减平台；缺少的一侧按零计算差额。重复或无效编号整组排除，结果必须人工核查。不是银行连接或审计结论。	Difference is bank minus platform; a missing side counts as zero. Duplicate or invalid reference groups are excluded. Verify results manually. This is not a bank connection or audit conclusion.
+每日差额追踪	Daily difference tracking
+导出日汇总 CSV	Export daily summary CSV
+清除日汇总	Clear daily summaries
+只保留汇总数字，不保存交易内容；同日期和币别更新旧值，不跨币别合计。可导出 CSV 或主动保存到加密保险库。	Stores summary figures only, not transaction details. The same date and currency replace the old entry. No totals across currencies. Export CSV or save an encrypted archive.
+管理趋势仪表板	Management trends
+预览模拟趋势	Preview synthetic trends
+仅统计已保存的日汇总，必须选择单一币别；日期标签由你填写，缺少的日期不计为零。请确认每日资料期间不重叠。	Uses saved daily summaries for one currency. Dates are user labels; missing dates are not counted as zero. Verify periods do not overlap.
+模拟趋势，仅供体验，不会添加到日汇总、保存到保险库或导出。	Synthetic trend preview only; never added to summaries, saved to the vault or exported.
+币别	Currency
+开始日期（选填）	Start date (optional)
+结束日期（选填）	End date (optional)
+清除日期筛选	Clear date filter
+有记录天数	Days with records
+净差额累计（银行 − 平台）	Total net difference (bank − platform)
+入金差累计	Total credit difference
+出款差累计	Total debit difference
+每日净差绝对值合计	Sum of absolute daily net differences
+异常组数累计	Total exception groups
+排除记录行数	Excluded rows
+入出款差互抵天数	Days with offsetting credit/debit differences
+日趋势（按记录日期）	Daily trends (by recorded date)
+显示指标	Metric
+净额差	Net difference
+入金差	Credit difference
+出款差	Debit difference
+异常组数	Exception groups
+排除行数	Excluded rows
+日期	Date
+负值　│　正值	Negative │ Positive
+实际值	Actual value
+每日趋势图	Daily trend chart
+异常组数和排除行数为各日加总，不代表唯一交易数量；绝对差额合计不是实际损失。图表按选定范围缩放，精确金额以文字为准。管理 CSV / Excel 为普通未加密文件；加密保存日汇总请使用保险库。	Counts sum daily exceptions and exclusions, not unique transactions. Absolute differences are not actual losses. Bars scale to the selected range; text shows exact values. CSV / Excel files are unencrypted. Use the vault for encrypted daily summaries.
+导出筛选日汇总 CSV	Export filtered daily CSV
+导出管理 Excel 报表	Export management Excel report
+全部已保存日汇总	All saved daily summaries
+尚无日汇总。	No daily summaries yet.
+每日差额记录	Daily difference records
+银行数	Bank count
+异常组	Exception groups
+排除行	Excluded rows
+操作	Action
+本机加密保险库	Local encrypted vault
+使用自设密码加密日汇总及栏位模板；可下载备份或保存密文到此浏览器。完整 Excel 报告仅可单独下载加密档，不存入浏览器。没有云端同步、密码恢复或自动保存。	Encrypt daily summaries and mapping templates with your password. Download a backup or save ciphertext on this device. Full Excel reports can only be downloaded as separate encrypted files. No cloud sync, password recovery or automatic saving.
+请使用独立且强的长密码（至少 12 字符），先下载备份并妥善保管密码。忘记密码无法恢复。清除浏览器资料可能删除存档；已打开的数据仍能被浏览器访问，只在可信设备及网站使用。	Use a unique strong password (at least 12 characters), download a backup and keep the password safe. Forgotten passwords cannot be recovered. Clearing app data may remove archives. Open data remains accessible to the app; use only trusted devices.
+保险库密码	Vault password
+确认密码（仅加密时填写）	Confirm password (for encryption only)
+下载加密汇总与模板	Download encrypted summaries and templates
+保存 / 更新浏览器密文	Save / update local encrypted archive
+下载当前加密完整报告	Download encrypted full report
+恢复存档	Restore archive
+解密浏览器存档	Decrypt local archive
+删除浏览器密文	Delete local encrypted archive
+选择自己的加密档案（.fxvault / .fxreport）	Choose your encrypted file (.fxvault / .fxreport)
+解密所选档案	Decrypt selected file
+恢复汇总与模板时会替换当前内存资料；若恢复的是完整报告，系统下载普通未加密 Excel，请只解密可信的自有档案并妥善保管。	Restoring summaries and templates replaces current in-memory data. Restoring a full report downloads an unencrypted Excel file. Decrypt only your own trusted files and protect the output.
+未执行加密操作。	No vault operation yet.

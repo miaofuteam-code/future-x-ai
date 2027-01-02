@@ -1,6 +1,7 @@
 from pathlib import Path
 import re
 from stage_skin import enhance_stage_html
+from i18n.localize import translate
 root=Path(__file__).resolve().parent.parent
 dst=root/'commercial/android/app/src/main/assets'
 dst.mkdir(parents=True,exist_ok=True)
@@ -50,6 +51,11 @@ for name in ("core7.js", "studio7.js", "studio7.css"):
     (dst/name).write_bytes((root/name).read_bytes())
 for name in ("finance-dual.html","finance-dual.css","finance-dual.js","finance-dual-ui.js","finance-xlsx.js","finance-vault.js","finance-insights.js"):
     (dst/name).write_bytes((root/name).read_bytes())
+# Both languages use the same local-only calculation and encrypted archive.
+finance=(dst/'finance-dual.html').read_text()
+english=translate(finance).replace('FUTURE X AI · 12.1','Luna Pilot')
+(dst/'finance-dual-en.html').write_text(english.replace('</nav>','<a id="languageSwitch" href="./finance-dual.html" lang="zh-Hant">中文</a></nav>',1))
+(dst/'finance-dual.html').write_text(finance.replace('</nav>','<a id="languageSwitch" href="./finance-dual-en.html" lang="en">English</a></nav>',1))
 (dst/'privacy.html').write_bytes((root/'commercial/privacy.html').read_bytes())
 # Debug-only overlay; release assets and the production endpoint are unchanged.
 stage=root/'commercial/android/app/src/debug/assets'
