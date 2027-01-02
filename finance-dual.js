@@ -107,12 +107,12 @@
   function normalize(table,map){
     const indices=map.mode==="split"?[map.ref,map.debit,map.credit]:[map.ref,map.amount];
     if(!mappingValid(table.header,map))throw Error(L("请选取不同的正确栏位 / Map distinct columns","Map distinct columns"));
-    return table.rows.map(({cells,row,invalidCols=[]})=>{
-      let raw=(cells[map.ref]??"").trim();const ref=raw.length>0&&raw.length<=128&&!/[\u0000-\u001f\u007f]/.test(raw)?raw:"";
+    return table.rows.map(({cells,row,invalidCols=[],unsafeRefCols=[]})=>{
+      let raw=(cells[map.ref]??"").trim();let ref=raw.length>0&&raw.length<=128&&!/[\u0000-\u001f\u007f]/.test(raw)?raw:"";
       const sourceText=k=>Number.isInteger(map[k])&&map[k]>=0&&!invalidCols.includes(map[k])?String(cells[map[k]]??""):"";
-      const out={ref,row,amount:null,error:""};for(const k of ["person","date","time"])if(Number.isInteger(map[k])&&map[k]>=0)out[k]=sourceText(k);
+      const precisionUnsafe=unsafeRefCols.includes(map.ref);if(precisionUnsafe)ref="";const out={ref,row,amount:null,error:""};for(const k of ["person","date","time"])if(Number.isInteger(map[k])&&map[k]>=0)out[k]=sourceText(k);
       try{
-        if(!ref)throw Error(L("缺少或无效编号 / Missing or invalid reference","Missing or invalid reference"));
+        if(precisionUnsafe)throw Error(L("Excel 编号为可能丢失精度的数字；请从原始系统重新导出文本编号","Excel numeric reference may have lost precision; export original references as text"));if(!ref)throw Error(L("缺少或无效编号 / Missing or invalid reference","Missing or invalid reference"));
         if(cells.length!==table.header.length)throw Error(L("栏位数不符 / Column count mismatch","Column count mismatch"));
         if(indices.some(i=>invalidCols.includes(i)))throw Error(L("选取栏位包含公式或 Excel 错误，请转换为数值 / Formula or Excel error in selected columns","Formula or Excel error in selected columns"));
         if(map.mode==="split"){

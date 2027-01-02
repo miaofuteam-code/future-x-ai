@@ -6,10 +6,11 @@
   const tables={p:null,b:null},epochs={p:0,b:0},books={p:null,b:null},bookRows={p:null,b:null};let batchDemo=false,result=null,history=[],templates=[],vaultBusy=false,insightDemo=false,activeInsight=null,insightExportBusy=false,threshold=10000n,reviewed=new Set(),page=0,filteredItems=[];const pageSize=100;const bankSides=["b"],bankTemplate=$("bCard").cloneNode(true);const loaded=()=>!!tables.p&&bankSides.every(side=>!!tables[side]);const ready=()=>loaded()&&["p",...bankSides].every(side=>api.mappingValid(tables[side].header,mapping(side)));const status=t=>{$("runStatus").textContent=t};
   const mapKeys=["Ref","Amount","Debit","Credit","Person","Date","Time"];const optionalKeys=["Person","Date","Time"];
   for(const [code,minor] of Object.entries(api.currencies)){const o=document.createElement("option");o.value=code;o.label=code+" · "+minor+" minor digits";$("currencyOptions").append(o)}
-  function invalidate(){$("currencyStatus").textContent="";result=null;reviewed=new Set();page=0;filteredItems=[];$("report").hidden=true;$("rows").replaceChildren();$("counts").replaceChildren();for(const side of ["p",...bankSides])if(tables[side])renderMapping(side);status(ready()?L("栏位已读取，请核实每份映射及金额方向后开始对账。","Columns read. Verify every mapping and amount direction, then reconcile."):loaded()?L("请为每份流水选择不同且完整的正确栏位。","Select distinct required columns for each source."):L("请先读取平台及所有已添加银行流水。","Read the platform and every added bank source first."));$("compare").disabled=!ready();refreshVaultControls()}
+  function invalidate(){$("currencyStatus").textContent="";result=null;reviewed=new Set();page=0;filteredItems=[];$("report").hidden=true;$("rows").replaceChildren();$("counts").replaceChildren();for(const side of ["p",...bankSides])if(tables[side])renderMapping(side);renderLedger();status(ready()?L("栏位已读取，请核实每份映射及金额方向后开始对账。","Columns read. Verify every mapping and amount direction, then reconcile."):loaded()?L("请为每份流水选择不同且完整的正确栏位。","Select distinct required columns for each source."):L("请先读取平台及所有已添加银行流水。","Read the platform and every added bank source first."));$("compare").disabled=!ready();refreshVaultControls()}
+  function columnLetter(i){let out="";do{out=String.fromCharCode(65+i%26)+out;i=Math.floor(i/26)-1}while(i>=0);return out}
   function setOptions(side,key,header){
     const el=$(side+key);el.replaceChildren();const empty=document.createElement("option");empty.value="";empty.textContent=optionalKeys.includes(key)?L("未提供 / 不选择","Not provided / skip"):L("请选择栏位","Select column");el.append(empty);
-    header.forEach((name,i)=>{const opt=document.createElement("option");opt.value=String(i);opt.textContent=name+" [#"+(i+1)+"]";el.append(opt)});
+    header.forEach((name,i)=>{const opt=document.createElement("option");opt.value=String(i);opt.textContent=name+" ["+columnLetter(i)+"]";el.append(opt)});
   }
   function flip(side){const mode=$(side+"Mode").value;$(side+"Split").hidden=mode!=="split";$(side+"Signed").hidden=mode!=="signed";invalidate()}
   function renderMapping(side){
@@ -21,7 +22,7 @@
     const samples=api.normalize({...t,rows:t.rows.slice(0,3)},m).map(r=>L("第 ","Row ")+r.row+": "+(r.error?L("待核实","Review"):api.format(r.amount)));const details=api.normalize({...t,rows:t.rows.slice(0,3)},m).map(r=>L("第 ","Row ")+r.row+": "+(r.person||L("姓名未提供","Name not provided"))+" | "+(r.date||L("日期未提供","Date not provided"))+" | "+(r.time||L("时间未提供","Time not provided")));
     $(side+"Status").textContent=prefix+L("映射：","Mapping: ")+names.map(x=>String(x).slice(0,60)).join(" → ")+L("。金额预览（入金正、出款负，尚未核实币别）：",". Amount preview (credit +, debit −, currency not yet validated): ")+samples.join(" · ")+L("。请人工确认后对账。",". Verify before reconciling.")+L(" 交易资料："," Transaction details: ")+details.join(" · ");
   }
-  function resetSource(side){books[side]=null;bookRows[side]=null;$(side+"Xlsx").hidden=true;$(side+"Sheet").replaceChildren();$(side+"Head").replaceChildren();}
+  function resetSource(side){books[side]=null;bookRows[side]=null;$(side+"SheetInfo").textContent="";$(side+"StartRow").value="";$(side+"Xlsx").hidden=true;$(side+"Sheet").replaceChildren();$(side+"Head").replaceChildren();}
   function showTable(side,t){
     tables[side]=t;
     $(side+"NumberFormat").value="decimal-dot";$(side+"NumberFormat").disabled=!!books[side];
@@ -40,24 +41,46 @@
     tables[side]=null;$(side+"Map").hidden=true;invalidate();
     try{const value=$(side+"Head").value;if(value==="")throw Error(L("请选择正确表头行，再确认栏位。","Select the correct header row, then verify its columns."));showTable(side,window.FXExcel.toTable(bookRows[side],Number(value)))}catch(e){$(side+"Status").textContent=e.message}
   }
+  function chooseRows(side,headerless,preset=false){
+    const rows=bookRows[side],value=$(side+"StartRow").value;
+    try{
+      if(!rows?.length)throw Error(L("当前工作表无有效资料","This worksheet has no populated records"));
+      const row=Number(value||rows[0].line);if(!Number.isSafeInteger(row)||row<1)throw Error(L("请填写有效行号","Enter a valid original row number"));
+      const i=rows.findIndex(r=>r.line>=row);
+      if(i<0)throw Error(L("所选行之后没有资料","No populated records at or after the selected row"));
+      if(!headerless&&rows[i].line!==row)throw Error(L("此行为空；请选实际表头行","This row is empty; select an actual header row"));
+      const t=FXExcel.toTable(rows,i,{headerless});
+      if(preset&&t.header.length<12)throw Error(L("手动明细预设需要至少 A–L 栏，请确认工作表","Manual ledger preset requires columns A–L; verify worksheet"));
+      $(side+"Head").value=headerless?"":String(i);showTable(side,t);
+      if(preset){$(side+"Mode").value="signed";for(const [k,v] of Object.entries({Ref:0,Person:4,Amount:7,Date:11,Time:"",Debit:"",Credit:""}))$(side+k).value=String(v);flip(side)}
+    }catch(e){tables[side]=null;$(side+"Map").hidden=true;invalidate();$(side+"Status").textContent=e.message}
+  }
   async function readSheet(side){
     const book=books[side];if(!book)return;
     const epoch=++epochs[side];bookRows[side]=null;tables[side]=null;$(side+"Map").hidden=true;$(side+"Head").replaceChildren();invalidate();
-    $(side+"Status").textContent=L("正在读取 Excel 工作表…","Reading Excel worksheet…");
+    $(side+"SheetInfo").textContent="";$(side+"StartRow").value="";$(side+"Status").textContent=L("正在读取 Excel 工作表…","Reading Excel worksheet…");
     try{
       const rows=await book.rows(Number($(side+"Sheet").value));if(epochs[side]!==epoch||books[side]!==book)return;
-      if(rows.length<2)throw Error(L("工作表需要标题及交易记录","Worksheet needs a header and transaction rows."));
+      $(side+"SheetInfo").textContent=book.sheets[Number($(side+"Sheet").value)].name+L(" · 非空行 "," · Populated rows ")+rows.length+(rows.length?L(" · 原始行 "," · Original rows ")+rows[0].line+"–"+rows.at(-1).line:"");$(side+"StartRow").value=rows[0]?.line??"";if(!rows.length)throw Error(L("所选工作表没有实际资料，请选择其他工作表。","Selected worksheet has no populated records. Choose another sheet."));
       bookRows[side]=rows;const candidates=[];const headerSelect=$(side+"Head"),empty=document.createElement("option");empty.value="";empty.textContent=L("请选择表头行","Select header row");headerSelect.append(empty);
       for(let i=0;i<Math.min(rows.length-1,50);i++){
         const row=rows[i],values=Array.from(row.cells,c=>String(c?.value??'').trim()),opt=document.createElement('option');
-        opt.value=String(i);opt.textContent=L("第 ","Row ")+row.line+L(" 行：",": ")+values.filter(Boolean).slice(0,5).join(" | ").slice(0,140);$(side+"Head").append(opt);
-        const guessed=api.suggestMapping(values);if(api.mappingValid(values,guessed))candidates.push(i);
+        opt.value=String(i);opt.textContent=L("第 ","Row ")+row.line;$(side+"Head").append(opt);
+        const guessed=api.suggestMapping(values);if(api.mappingValid(values,guessed)){candidates.push(i);opt.textContent+=L("（识别到表头）"," (recognizable header)")}
       }
-      $(side+"Head").value=candidates.length===1?String(candidates[0]):"";selectHead(side);
+      $(side+"Head").value=candidates.length===1?String(candidates[0]):"";if(candidates.length===1)selectHead(side);else $(side+"Status").textContent=L("请选择正确表头行，或用无表头 / 手动明细查询。","Select the correct header row, or use no-header / manual ledger mode.");
     }catch(e){if(epochs[side]===epoch){$(side+"Status").textContent=L("读取失败：","Read failed: ")+e.message;invalidate()}}
   }
   function mapping(side){const index=k=>$(side+k).value===""?-1:Number($(side+k).value);return {numberFormat:$(side+"NumberFormat").value,mode:$(side+"Mode").value,ref:index("Ref"),amount:index("Amount"),debit:index("Debit"),credit:index("Credit"),person:index("Person"),date:index("Date"),time:index("Time")}}
   function wire(side){
+    const tools=document.createElement("div");tools.className="mapping";
+    const info=document.createElement("p");info.id=side+"SheetInfo";info.className="small";info.setAttribute("role","status");
+    const labelRow=document.createElement("label"),start=document.createElement("input");start.id=side+"StartRow";start.type="number";start.min="1";start.max="1048576";start.inputMode="numeric";labelRow.htmlFor=start.id;labelRow.textContent=L("起始原始行号（表头或首笔交易）","Original start row number (header or first transaction)");
+    tools.append(info,labelRow,start);
+    for(const [id,title,headerless,preset] of [["UseHeader",L("使用此行作表头","Use this row as header"),false,false],["NoHeader",L("无表头：按 A、B、C 栏读取","No header: use columns A, B, C"),true,false],["ManualPreset",L("手动明细预设：A 编号 / E 姓名 / H 金额 / L 日期","Manual ledger preset: A ref / E name / H amount / L date"),true,true]]){
+      const b=document.createElement("button");b.type="button";b.className="secondary";b.id=side+id;b.textContent=title;b.onclick=()=>chooseRows(side,headerless,preset);tools.append(b)
+    }
+    const hint=document.createElement("small");hint.textContent=L("预设仅在你点击时应用。仅显示所选栏；账号栏不会自动映射。请检查金额正负，选择首笔真实交易。","Preset applies only when you click. Only mapped columns are displayed; account number is not automatically mapped. Verify signed amounts and the first real transaction.");tools.append(hint);$(side+"Xlsx").append(tools);
     const optional=document.createElement("div");optional.className="mapping";
     for(const [key,title] of [["Person",L("姓名 / 选取来源原文（选填）","Person name / selected source text (optional)")],["Date",L("交易日期或日期时间原文（选填）","Transaction date or datetime, raw (optional)")],["Time",L("交易时间原文（选填）","Transaction time, raw (optional)")]]){
       const label=document.createElement("label"),select=document.createElement("select");label.htmlFor=select.id=side+key;label.textContent=title;optional.append(label,select);
@@ -69,7 +92,7 @@
       const file=$(side+"File").files[0];if(!file)return;const epoch=++epochs[side];
       resetSource(side);tables[side]=null;$(side+"Text").value="";$(side+"Map").hidden=true;invalidate();
       const xlsx=/\.xlsx$/i.test(file.name);
-      if(file.size>(xlsx?8*1024*1024:2000000)){$(side+"Status").textContent=L("文件超过 ","File exceeds ")+(xlsx?"8 MB":"2 MB")+L(" 限制。"," limit.");return}
+      if(file.size>(xlsx?20*1024*1024:2000000)){$(side+"Status").textContent=L("文件超过 ","File exceeds ")+(xlsx?"20 MB":"2 MB")+L(" 限制。"," limit.");return}
       $(side+"Status").textContent=L("正在读取文件…","Reading file…");
       try{
         if(xlsx){
@@ -88,6 +111,23 @@
     $(side+"NumberFormat").onchange=invalidate;
     $(side+"Mode").onchange=()=>flip(side);
   }
+  const ledger=document.createElement("section");ledger.className="run";ledger.id="ledgerLookup";ledger.hidden=true;
+  ledger.innerHTML='<h2></h2><p class="notice"></p><label for="ledgerQuery"></label><input id="ledgerQuery" type="search" maxlength="160" autocomplete="off"><label for="ledgerAmount"></label><input id="ledgerAmount" inputmode="decimal" maxlength="22" autocomplete="off"><p id="ledgerStatus" class="small" role="status"></p><div class="tablewrap" tabindex="0"><table><thead><tr></tr></thead><tbody id="ledgerRows"></tbody></table></div><div class="pagination"><button id="ledgerPrevious" type="button"></button><span id="ledgerPage"></span><button id="ledgerNext" type="button"></button></div>';
+  ledger.querySelector("h2").textContent=L("本机流水查询","Local ledger lookup");
+  ledger.querySelector(".notice").textContent=L("仅查询平台/内部流水，毋须导入银行。以下不是已核实对账结果，不改变任何资料。日期时间显示原文；请确认币别。","Search platform/internal ledger without importing a bank file. These are not verified reconciliation results. Source data is unchanged; dates/times are raw values. Verify currency.");
+  ledger.querySelector('label[for="ledgerQuery"]').textContent=L("交易编号、选定姓名、日期时间或原始行号","Reference, selected name, source date/time or row number");
+  ledger.querySelector('label[for="ledgerAmount"]').textContent=L("精确带正负的金额（入金正、出款负）","Exact signed amount (positive incoming, negative outgoing)");
+  for(const h of [L("原始行","Source row"),L("交易编号","Reference"),L("姓名 / 来源原文","Name / source text"),L("日期","Date"),L("时间","Time"),L("入金","Incoming"),L("出款","Outgoing"),L("状态","Status")]){const th=document.createElement("th");th.textContent=h;ledger.querySelector("thead tr").append(th)}
+  $("sources").after(ledger);let ledgerPage=0;const ledgerSize=50;
+  function renderLedger(){
+    if(!tables.p||!api.mappingValid(tables.p.header,mapping("p"))){ledger.hidden=true;ledgerPage=0;$("ledgerRows").replaceChildren();return}
+    ledger.hidden=false;let rows=[];const query=$("ledgerQuery").value.trim().toLowerCase(),amountText=$("ledgerAmount").value.trim();let amount=null,error="",warning="";
+    try{const code=$("reportCurrency").value.trim().toUpperCase();let currency="";try{api.currencyCheck([{label:"Platform",table:tables.p}],code);currency=code}catch(e){warning=L("币别未核实：","Currency not verified: ")+e.message+" · "}if(amountText)amount=api.cents(amountText,mapping("p").numberFormat,currency);rows=api.normalize(tables.p,{...mapping("p"),currency}).filter(r=>(!query||[r.ref,r.person,r.date,r.time,r.row].some(x=>String(x??"").toLowerCase().includes(query)))&&(amount===null||r.amount===amount))}catch(e){error=e.message}
+    const n=rows.length,totalPages=Math.max(1,Math.ceil(n/ledgerSize));ledgerPage=Math.min(ledgerPage,totalPages-1);$("ledgerRows").replaceChildren();
+    for(const r of rows.slice(ledgerPage*ledgerSize,(ledgerPage+1)*ledgerSize)){const tr=document.createElement("tr");for(const v of [r.row,r.ref||"—",r.person||"—",r.date||"—",r.time||"—",r.amount==null?"—":api.format(r.amount>0n?r.amount:0n),r.amount==null?"—":api.format(r.amount<0n?-r.amount:0n),r.error||L("仅来源资料","Source only")]){const td=document.createElement("td");td.textContent=v;tr.append(td)}$("ledgerRows").append(tr)}
+    $("ledgerStatus").textContent=error||warning+L("查到 ","Found ")+n+L(" / "," / ")+tables.p.rows.length+L(" 笔来源资料（未对账）"," source rows (not reconciled)");$("ledgerPage").textContent=(ledgerPage+1)+" / "+totalPages;$("ledgerPrevious").disabled=ledgerPage===0;$("ledgerNext").disabled=ledgerPage===totalPages-1;
+  }
+  $("ledgerPrevious").textContent=L("上一页","Previous");$("ledgerNext").textContent=L("下一页","Next");$("ledgerPrevious").onclick=()=>{ledgerPage--;renderLedger()};$("ledgerNext").onclick=()=>{ledgerPage++;renderLedger()};for(const id of ["ledgerQuery","ledgerAmount"])$(id).oninput=()=>{ledgerPage=0;renderLedger()};
   wire("p");wire("b");
   function bankLabel(side){
     const index=side==="b"?1:Number(side.slice(1)),name=$(side+"Name").value.trim().replace(/[\u0000-\u001f\u007f]/g,"").slice(0,40);

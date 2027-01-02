@@ -43,6 +43,28 @@ const out=await page.evaluate(async()=>{
  return rows[1].cells.map(c=>({value:c.value,formula:c.formula}));
 });
 assert.equal(out[4].value,'=BAD');assert.equal(out[4].formula,false);assert.equal(out[5].value,'2027-01-03');assert.equal(out[6].value,'06:00');assert.equal(out[9].value,'1.00');
+await page.reload();
+const multi=await page.evaluate(async()=>{
+ const ledger=Array.from({length:11052},(_,i)=>{
+   const r=[];if(i<5600){r[0]="000000000000000000"+String(i+1).padStart(6,"0");r[3]="Synthetic Bank";r[4]="Demo Person "+(i+1);r[7]=i===5599?"-25.50":"1.00";r[11]="2027-01-03";}else r[150]="";return r;
+ });
+ return Array.from(await FXExcel.buildWorkbook([{name:"Blank",rows:[[],[]]},{name:"手动明细",rows:ledger},{name:"Other",rows:[["Ignore"],["other"]]}]));
+});
+await page.locator('#pFile').setInputFiles({name:'ledger.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:Buffer.from(multi)});
+await page.waitForFunction(()=>document.querySelector('#pStatus').textContent.includes('no populated records'));
+assert.equal(await page.locator('#pSheet option').count(),3);await choose('p','Sheet',1);
+await page.waitForFunction(()=>document.querySelector('#pSheetInfo').textContent.includes('5600'));
+await page.locator('#pManualPreset').click();
+assert.equal(await page.locator('#pRef').inputValue(),'0');assert.equal(await page.locator('#pPerson').inputValue(),'4');assert.equal(await page.locator('#pAmount').inputValue(),'7');assert.equal(await page.locator('#pDate').inputValue(),'11');
+assert.equal(await page.locator('#compare').isDisabled(),true);assert.equal(await page.locator('#ledgerLookup').isVisible(),true);
+assert.match(await page.locator('#ledgerStatus').textContent(),/5600 \/ 5600/);
+assert.match(await page.locator('#ledgerRows').textContent(),/000000000000000000000001/);
+await page.locator('#ledgerQuery').fill('000000000000000000005600');
+assert.match(await page.locator('#ledgerRows').textContent(),/Demo Person 5600.*2027-01-03.*25.50/);assert.match(await page.locator('#ledgerStatus').textContent(),/1 \/ 5600/);
+await page.locator('#ledgerQuery').fill('');await page.locator('#ledgerAmount').fill('-25.50');assert.match(await page.locator('#ledgerStatus').textContent(),/1 \/ 5600/);
+await page.locator('#ledgerAmount').fill('');await page.locator('#pStartRow').fill('5599');await page.locator('#pManualPreset').click();assert.match(await page.locator('#ledgerStatus').textContent(),/2 \/ 2/);
+const numeric=await page.evaluate(async()=>{const book=await FXExcel.open(await FXExcel.buildWorkbook([{name:"Numeric",rows:[["Reference","Amount"],[1234567890123456,"1.00"],["0001234567890123456","2.00"]]}]));const t=FXExcel.toTable(await book.rows(0),0);return FXDual.normalize(t,FXDual.suggestMapping(t.header)).map(x=>({ref:x.ref,error:x.error}))});
+assert.equal(numeric[0].ref,'');assert.match(numeric[0].error,/lost precision/);assert.equal(numeric[1].ref,'0001234567890123456');
 assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
 console.log('PASS: unknown and ambiguous headers, explicit mapping, exact result, stale mapping invalidation, XLSX headers, mobile width, zero network');
 }finally{await browser.close()}})().catch(e=>{console.error(e);process.exit(1)});
