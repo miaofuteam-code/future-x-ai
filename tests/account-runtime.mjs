@@ -47,6 +47,14 @@ try{
   await run('register',503,test,null,false);
   await run('security-check',401,{},null,false);
   report('Isolated D1 schema loaded. Registration closed and administrator access checked.');
+  await run('admin/growth',401,null,null,false);
+  const lastDay=new Date(Math.floor(Date.now()/86400000)*86400000-86400000).toISOString().slice(0,10);
+  await db.prepare('INSERT INTO global_daily VALUES(?,?,?)').bind(lastDay,'login',4).run();
+  const growth=await run('admin/growth',200,null,admin,false);
+  assert.equal(growth.registrationEnabled,false);
+  assert.equal(growth.daily.length,28);
+  assert.equal(growth.daily.at(-1).day,lastDay);
+  assert.equal(growth.daily.at(-1).logins,4);
   const diagnostic=await run('security-check',200,{},admin,false);
   assert.equal(diagnostic.passwordHash,true);
   assert.equal(diagnostic.iterations,600000);

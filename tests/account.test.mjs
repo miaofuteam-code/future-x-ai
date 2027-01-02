@@ -107,3 +107,21 @@ test('invalid requests and interrupted writes leave no incomplete accounts',asyn
   assert.equal(sql.prepare('SELECT count(*) AS n FROM global_accounts').get().n,0);
   assert.equal(sql.prepare('SELECT count(*) AS n FROM global_daily').get().n,0);
 });
+
+test('growth is admin-only even when accounts closed; UTC daily counts and no writes',async t=>{
+  const {send,env,sql}=setup(t);
+  const today=Math.floor(Date.now()/86400000)*86400000, yesterday=today-86400000, day=new Date(yesterday).toISOString().slice(0,10);
+  sql.prepare("INSERT INTO global_daily VALUES(?,?,?)").run(day,'registration',2);
+  sql.prepare("INSERT INTO global_daily VALUES(?,?,?)").run(day,'login',3);
+  sql.prepare("INSERT INTO global_accounts VALUES(?,?,?,?,?,?,?)").run('parent','parent_user','h','s','parent-invite',null,yesterday-1000);
+  sql.prepare("INSERT INTO global_accounts VALUES(?,?,?,?,?,?,?)").run('child','child_user','h','s','child-invite','parent',yesterday+1000);
+  assert.equal((await send('admin/growth')).code,401);
+  assert.equal((await send('admin/growth',null,'e'.repeat(64))).code,401);
+  assert.equal((await send('admin/growth',null,admin,'https://elsewhere.invalid')).code,403);
+  const result=await send('admin/growth',null,admin);
+  assert.equal(result.code,200);assert.equal(result.registrationEnabled,false);assert.equal(result.daily.length,28);
+  assert.deepEqual(result.daily.at(-1),{day,registrations:2,logins:3,referrals:1});assert.equal(result.daily[0].registrations,0);
+  assert.equal(sql.prepare('SELECT COUNT(*) n FROM global_accounts').get().n,2);
+  assert.equal((await send('register',user)).code,503);
+  env.ACCOUNT_LIMIT.limit=()=>({success:false});assert.equal((await send('admin/growth',null,admin)).code,429);
+});
